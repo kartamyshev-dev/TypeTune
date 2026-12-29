@@ -1,0 +1,11 @@
+.build/
+.models/
+.runtime/
+.swiftpm/
+dist/
+*.gguf
+*.log
+*.sealed
+.DS_Store
+__pycache__/
+*.pyc

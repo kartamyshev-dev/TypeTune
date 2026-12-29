@@ -1,0 +1,315 @@
+{"id": "oen000", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Actually, I think the first option is better"}
+{"id": "oen001", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Although it works, the code is hard to read"}
+{"id": "oen002", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Anna, can you send me the latest version"}
+{"id": "oen003", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en08", "text": "Are you ready, Anna"}
+{"id": "oen004", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "As soon as the build is green, deploy to staging"}
+{"id": "oen005", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Before making changes, read the contributing guide"}
+{"id": "oen006", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e06", "text": "Before you leave, lock the door"}
+{"id": "oen007", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Before you push, rebase your branch on main"}
+{"id": "oen008", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "By the way, the meeting moved to Thursday"}
+{"id": "oen009", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e12", "text": "Can you help me, Paul"}
+{"id": "oen010", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Can you send me the latest version, Anna"}
+{"id": "oen011", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "First, read the task description carefully"}
+{"id": "oen012", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "For example, we could cache the results"}
+{"id": "oen013", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e04", "text": "Good morning, George"}
+{"id": "oen014", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Having read the docs, I still have questions"}
+{"id": "oen015", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en07", "text": "Hello, are you there"}
+{"id": "oen016", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e18", "text": "Hello, my name is Alex"}
+{"id": "oen017", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Honestly, I did not expect it to work"}
+{"id": "oen018", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en04", "text": "However, we need more time"}
+{"id": "oen019", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "However, we still need approval from legal"}
+{"id": "oen020", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "I am sorry, but I cannot make it today"}
+{"id": "oen021", "kind": "comma", "lang": "en", "pair": "en-q02", "source": "own-2026-12-16", "text": "I called him, and he explained everything"}
+{"id": "oen022", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e05", "text": "I called, but nobody answered"}
+{"id": "oen023", "kind": "comma", "lang": "en", "pair": "en-q01", "source": "own-2026-12-16", "text": "I fixed the parser, and Anna updated the docs"}
+{"id": "oen024", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "I was going to call you, but my phone died"}
+{"id": "oen025", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en01", "text": "If it rains, stay home"}
+{"id": "oen026", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e03", "text": "If you can, please help"}
+{"id": "oen027", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "If you need anything, just let me know"}
+{"id": "oen028", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "In other words, we need more time"}
+{"id": "oen029", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "In the meantime, do not touch the production database"}
+{"id": "oen030", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Instead, use the new configuration format"}
+{"id": "oen031", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Keep the old function, but mark it as deprecated"}
+{"id": "oen032", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Listen, we need to talk about the deadline"}
+{"id": "oen033", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Luckily, nobody noticed the outage"}
+{"id": "oen034", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Meanwhile, keep an eye on the error logs"}
+{"id": "oen035", "kind": "comma", "lang": "en", "pair": "en-q05", "source": "own-2026-12-16", "text": "Mike finished the review, and the branch is merged"}
+{"id": "oen036", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "My manager, who is usually calm, was furious today"}
+{"id": "oen037", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e01", "text": "No, I cannot attend"}
+{"id": "oen038", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "No, I have not pushed the changes yet"}
+{"id": "oen039", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Of course, I will help you move"}
+{"id": "oen040", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Oh, I forgot to attach the screenshot"}
+{"id": "oen041", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "On the other hand, the old version was more stable"}
+{"id": "oen042", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Otherwise, the script will overwrite the user files"}
+{"id": "oen043", "kind": "comma", "lang": "en", "pair": "en-q06", "source": "own-2026-12-16", "text": "Run the tests, and I will check the results"}
+{"id": "oen044", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Send me the file, please"}
+{"id": "oen045", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "She is not a developer, but she reads the code"}
+{"id": "oen046", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e07", "text": "She, however, decided to stay"}
+{"id": "oen047", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Since you are already here, help me with the setup"}
+{"id": "oen048", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Sorry, I missed your message yesterday"}
+{"id": "oen049", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Sure, I can take that ticket"}
+{"id": "oen050", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Surprisingly, the old laptop handled it well"}
+{"id": "oen051", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en03", "text": "Thanks, Maria"}
+{"id": "oen052", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "The new release, which ships tomorrow, fixes the crash"}
+{"id": "oen053", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "The release is ready, but the notes are missing"}
+{"id": "oen054", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "The task looks simple, but it took the whole day"}
+{"id": "oen055", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "The tests are green, so we can ship it"}
+{"id": "oen056", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "To avoid data loss, make a backup first"}
+{"id": "oen057", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Tom, did you see my message about the release"}
+{"id": "oen058", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Unless you object, I will merge it tonight"}
+{"id": "oen059", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Wait, the tests are still running"}
+{"id": "oen060", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Well, that did not go as planned"}
+{"id": "oen061", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e02", "text": "When you arrive, call me"}
+{"id": "oen062", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "When you get a chance, please review my pull request"}
+{"id": "oen063", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "While the tests run, write the changelog entry"}
+{"id": "oen064", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en02", "text": "Yes, I agree"}
+{"id": "oen065", "kind": "comma", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e08", "text": "Yes, Mark, we can help"}
+{"id": "oen066", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Yes, Mark, we can help with the migration"}
+{"id": "oen067", "kind": "comma", "lang": "en", "source": "own-2026-12-16", "text": "Yes, the build passed on both machines"}
+{"id": "oen068", "kind": "none", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#keep04", "text": "Are you ready"}
+{"id": "oen069", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Ask Anna whether she needs the report today"}
+{"id": "oen070", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Call me if you need anything"}
+{"id": "oen071", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Can you send me the latest version of the report"}
+{"id": "oen072", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Check whether the service is still running"}
+{"id": "oen073", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Delete the temporary files from the build folder"}
+{"id": "oen074", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Do not use global variables in this module"}
+{"id": "oen075", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e10", "text": "Does this work"}
+{"id": "oen076", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e13", "text": "Everyone knows what to do"}
+{"id": "oen077", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "He forgot his laptop and went back home"}
+{"id": "oen078", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e09", "text": "How much is it"}
+{"id": "oen079", "kind": "none", "lang": "en", "pair": "en-q02", "source": "own-2026-12-16", "text": "I called him and explained everything"}
+{"id": "oen080", "kind": "none", "lang": "en", "pair": "en-q01", "source": "own-2026-12-16", "text": "I fixed the parser and updated the docs"}
+{"id": "oen081", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "I hope you had a great weekend"}
+{"id": "oen082", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "I know what you mean"}
+{"id": "oen083", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e15", "text": "I like tea and coffee"}
+{"id": "oen084", "kind": "none", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en06", "text": "I sent the report"}
+{"id": "oen085", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "I stayed home because I was sick"}
+{"id": "oen086", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "I think that you are right about the deadline"}
+{"id": "oen087", "kind": "none", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#keep03", "text": "I think you are right"}
+{"id": "oen088", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "I will be a little late this morning"}
+{"id": "oen089", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e19", "text": "Is it still available"}
+{"id": "oen090", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Let me know if the build fails"}
+{"id": "oen091", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Make a backup before you update the system"}
+{"id": "oen092", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Make sure the script works without network access"}
+{"id": "oen093", "kind": "none", "lang": "en", "pair": "en-q05", "source": "own-2026-12-16", "text": "Mike finished the review and merged the branch"}
+{"id": "oen094", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Move this function into a separate file"}
+{"id": "oen095", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e20", "text": "Open GitHub and review the PR"}
+{"id": "oen096", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Please review the changes and merge them"}
+{"id": "oen097", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e16", "text": "Please send the file"}
+{"id": "oen098", "kind": "none", "lang": "en", "pair": "en-q06", "source": "own-2026-12-16", "text": "Run the tests and send me the results"}
+{"id": "oen099", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e17", "text": "See you tomorrow"}
+{"id": "oen100", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Send me the link to the repository"}
+{"id": "oen101", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "She works as a designer at a small studio"}
+{"id": "oen102", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Tell Mark that the build is ready"}
+{"id": "oen103", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Tell me when the deployment is done"}
+{"id": "oen104", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e14", "text": "Tell me when you arrive"}
+{"id": "oen105", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Thank you for your help"}
+{"id": "oen106", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Thanks for the update"}
+{"id": "oen107", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "The file that you sent yesterday is broken"}
+{"id": "oen108", "kind": "none", "lang": "en", "source": "fixtures/punctuation-more-dev.jsonl#e11", "text": "The meeting is over"}
+{"id": "oen109", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "The meeting starts right after lunch"}
+{"id": "oen110", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "We need to update the docs before the release"}
+{"id": "oen111", "kind": "none", "lang": "en", "source": "fixtures/punctuation-dev.jsonl#en05", "text": "Where are the keys"}
+{"id": "oen112", "kind": "none", "lang": "en", "source": "own-2026-12-16", "text": "Who is on call this weekend"}
+{"id": "oru113", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Агент должен работать только в копии, а основную папку не трогать"}
+{"id": "oru114", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Безусловно, это важная задача для всей команды"}
+{"id": "oru115", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Буду рад, если ты присоединишься к нам"}
+{"id": "oru116", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "В общем, всё работает, но медленно"}
+{"id": "oru117", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Видимо, придётся всё переделывать с нуля"}
+{"id": "oru118", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Во-первых, нужно обновить зависимости"}
+{"id": "oru119", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Вот ссылка на документ, который мы обсуждали"}
+{"id": "oru120", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Да, я помню про встречу в четверг"}
+{"id": "oru121", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r04", "text": "Да, я уже выхожу"}
+{"id": "oru122", "kind": "comma", "lang": "ru", "pair": "ru-p11", "source": "own-2026-12-16", "text": "Делай, что считаешь нужным"}
+{"id": "oru123", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Добавь проверку, чтобы пустые строки не попадали в базу"}
+{"id": "oru124", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Доброе утро, коллеги, начинаем планёрку"}
+{"id": "oru125", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Добрый вечер, подскажите, пожалуйста, есть ли свободные места"}
+{"id": "oru126", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r12", "text": "Добрый день, Павел"}
+{"id": "oru127", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Дождь закончился, и мы пошли гулять"}
+{"id": "oru128", "kind": "comma", "lang": "ru", "source": "build-15/inner#8", "text": "Дорога, которую мы выбрали, короче"}
+{"id": "oru129", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Думаю, он скоро вернётся"}
+{"id": "oru130", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Если будут вопросы, пиши в любое время"}
+{"id": "oru131", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Если не получится собрать проект, откати последние изменения"}
+{"id": "oru132", "kind": "comma", "lang": "ru", "source": "build-15/inner#7", "text": "Если проголодаешься, разогрей суп"}
+{"id": "oru133", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Если сборка упадёт, напиши мне в телеграм"}
+{"id": "oru134", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Если тест красный, найди причину, а не правь тест"}
+{"id": "oru135", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Если что, звони мне в любое время"}
+{"id": "oru136", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Задача сложная, зато интересная"}
+{"id": "oru137", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Закончив проверку, запиши результат в отчёт"}
+{"id": "oru138", "kind": "comma", "lang": "ru", "pair": "ru-p10", "source": "own-2026-12-16", "text": "Запусти тесты, и я посмотрю результат"}
+{"id": "oru139", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Здравствуйте, я по поводу вашего объявления"}
+{"id": "oru140", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru06", "text": "Знаешь, где лежат ключи"}
+{"id": "oru141", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Знаешь, я давно хотел тебе сказать"}
+{"id": "oru142", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Значит, договорились на завтра в десять"}
+{"id": "oru143", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Извините, я ошибся номером"}
+{"id": "oru144", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Итак, начнём с самого простого"}
+{"id": "oru145", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Кажется, сервер опять перестал отвечать"}
+{"id": "oru146", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Как только появится новая сборка, дай мне знать"}
+{"id": "oru147", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r07", "text": "Книга, которую ты купил, интересная"}
+{"id": "oru148", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Когда закончишь с ревью, скинь ссылку на отчёт"}
+{"id": "oru149", "kind": "comma", "lang": "ru", "source": "build-15/inner#1", "text": "Когда придёт весна, мы уедем"}
+{"id": "oru150", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Когда придёшь домой, напиши мне"}
+{"id": "oru151", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru03", "text": "Когда стемнело, мы вернулись"}
+{"id": "oru152", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Код стал проще, чем был раньше"}
+{"id": "oru153", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Короче, давай перенесём обсуждение на завтра"}
+{"id": "oru154", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Кроме того, нужно обновить документацию"}
+{"id": "oru155", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Кстати, ты видел новое письмо от заказчика"}
+{"id": "oru156", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Купи хлеб, молоко и немного сыра"}
+{"id": "oru157", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Ладно, давай попробуем по-твоему"}
+{"id": "oru158", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Мам, я задержусь на работе часа на два"}
+{"id": "oru159", "kind": "comma", "lang": "ru", "pair": "ru-p02", "source": "own-2026-12-16", "text": "Мама пришла с работы, и мы сели ужинать"}
+{"id": "oru160", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r01", "text": "Мне кажется, что пора"}
+{"id": "oru161", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Мы закончили раньше, поэтому можем пойти обедать"}
+{"id": "oru162", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Мы не отказываемся, а просто переносим срок"}
+{"id": "oru163", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Мы обсудили план, но решение пока не приняли"}
+{"id": "oru164", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Наверное, я приеду чуть позже обычного"}
+{"id": "oru165", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Найди место, где создаётся соединение с базой"}
+{"id": "oru166", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Напиши тест, который воспроизводит эту ошибку"}
+{"id": "oru167", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru02", "text": "Напиши, когда будешь дома"}
+{"id": "oru168", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Например, можно кешировать ответы сервера"}
+{"id": "oru169", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Не волнуйся, всё будет хорошо"}
+{"id": "oru170", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Не дожидаясь ответа, она вышла из комнаты"}
+{"id": "oru171", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Не меняй публичный API, пока мы это не обсудим"}
+{"id": "oru172", "kind": "comma", "lang": "ru", "source": "build-15/inner#3", "text": "Не понимаю, почему он молчит"}
+{"id": "oru173", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Не спорь со мной, а лучше помоги"}
+{"id": "oru174", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Не трогай файлы в папке Sources, кроме тестов"}
+{"id": "oru175", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Нет, этот вариант нам не подходит"}
+{"id": "oru176", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r19", "text": "Нет, я останусь здесь"}
+{"id": "oru177", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Нужно обновить README, CHANGELOG и версию пакета"}
+{"id": "oru178", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Ой, я совсем забыла про твой день рождения"}
+{"id": "oru179", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Оказывается, он уже всё сделал сам"}
+{"id": "oru180", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Он сидел молча, глядя в окно"}
+{"id": "oru181", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Он такой же упрямый, как его отец"}
+{"id": "oru182", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru05", "text": "Он устал, но продолжал работать"}
+{"id": "oru183", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Он ушёл с работы, не дождавшись ответа"}
+{"id": "oru184", "kind": "comma", "lang": "ru", "pair": "ru-p07", "source": "own-2026-12-16", "text": "Она пела, и все в зале слушали"}
+{"id": "oru185", "kind": "comma", "lang": "ru", "source": "build-15/inner#13", "text": "Она спросила, почему я опоздал"}
+{"id": "oru186", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Опиши, какие файлы ты изменил и зачем"}
+{"id": "oru187", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Оставь комментарий, почему здесь такой порог"}
+{"id": "oru188", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Отчёт, отправленный вчера, нужно переделать"}
+{"id": "oru189", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Пап, ты не видел мои ключи"}
+{"id": "oru190", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Переименуй переменную, чтобы было понятнее"}
+{"id": "oru191", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "По-моему, мы уже обсуждали этот вопрос"}
+{"id": "oru192", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Погоди, тут что-то не сходится"}
+{"id": "oru193", "kind": "comma", "lang": "ru", "source": "build-15/inner#6", "text": "Подскажи, где остановка"}
+{"id": "oru194", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r03", "text": "Позвони, если получится"}
+{"id": "oru195", "kind": "comma", "lang": "ru", "source": "build-15/inner#2", "text": "Позвони, когда доберёшься"}
+{"id": "oru196", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Пока идёт сборка, проверь, пожалуйста, линтер"}
+{"id": "oru197", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r02", "text": "Пока ты спал, я работал"}
+{"id": "oru198", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Пока ты спишь, я закончу отчёт"}
+{"id": "oru199", "kind": "comma", "lang": "ru", "source": "build-15/inner#5", "text": "Пока шёл дождь, я читал"}
+{"id": "oru200", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Пока я в дороге, можешь начать без меня"}
+{"id": "oru201", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Покажи, что именно сломалось после обновления"}
+{"id": "oru202", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Понимаешь, тут всё не так просто"}
+{"id": "oru203", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "После того как обновишь зависимости, пересобери проект"}
+{"id": "oru204", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Посмотри, пожалуйста, почему падает сборка на маке"}
+{"id": "oru205", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Похоже, кто-то удалил ветку с изменениями"}
+{"id": "oru206", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru04", "text": "Привет, Анна"}
+{"id": "oru207", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru07", "text": "Привет, Анна, я отправлю отчёт"}
+{"id": "oru208", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Привет, ты сегодня будешь на созвоне после обеда"}
+{"id": "oru209", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Проверь, не сломались ли старые примеры"}
+{"id": "oru210", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Проверь, работает ли авторизация после обновления"}
+{"id": "oru211", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Работая над задачей, не забывай обновлять журнал"}
+{"id": "oru212", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Раз ты уже здесь, помоги мне с настройкой"}
+{"id": "oru213", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Расскажи, о чём была встреча"}
+{"id": "oru214", "kind": "comma", "lang": "ru", "pair": "ru-p09", "source": "own-2026-12-16", "text": "Ребята закончили ремонт, и офис снова открыт"}
+{"id": "oru215", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Сделай так, чтобы скрипт не трогал пользовательские данные"}
+{"id": "oru216", "kind": "comma", "lang": "ru", "pair": "ru-p13", "source": "own-2026-12-16", "text": "Сделай, как я просил в прошлый раз"}
+{"id": "oru217", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Сергей, ты не мог бы прислать презентацию"}
+{"id": "oru218", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Скажи честно, тебе понравилось"}
+{"id": "oru219", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r08", "text": "Скажи, пожалуйста, где вокзал"}
+{"id": "oru220", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Скорее всего, сборка упадёт на старом маке"}
+{"id": "oru221", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Слушай, а ты не знаешь, кто отвечает за деплой"}
+{"id": "oru222", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Слушай, давай созвонимся вечером"}
+{"id": "oru223", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Смотри, что я нашёл в старом коде"}
+{"id": "oru224", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Спасибо большое, вы нам очень помогли"}
+{"id": "oru225", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r05", "text": "Спасибо, Сергей"}
+{"id": "oru226", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Спасибо, всё получил и уже разбираюсь"}
+{"id": "oru227", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Так как сервер недоступен, переключись на резервный"}
+{"id": "oru228", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Убедись, что скрипт работает без сети"}
+{"id": "oru229", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Удали временные файлы, но не трогай конфиги"}
+{"id": "oru230", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Удали все отладочные выводы, кроме ошибок"}
+{"id": "oru231", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Уточни у клиента, нужен ли ему экспорт в PDF"}
+{"id": "oru232", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Файл, который ты прислал вчера, не открывается"}
+{"id": "oru233", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Человек, который звонил утром, перезвонит после обеда"}
+{"id": "oru234", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Чтобы не потерять данные, сделай резервную копию"}
+{"id": "oru235", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Это тот самый баг, о котором я писал вчера"}
+{"id": "oru236", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Я думаю, что лучше переписать этот кусок заново"}
+{"id": "oru237", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru01", "text": "Я знаю, что он придёт"}
+{"id": "oru238", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru10", "text": "Я знаю, что ты занят"}
+{"id": "oru239", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Я не уверен, что это правильное решение"}
+{"id": "oru240", "kind": "comma", "lang": "ru", "pair": "ru-p08", "source": "own-2026-12-16", "text": "Я открыл файл, и там оказалось пусто"}
+{"id": "oru241", "kind": "comma", "lang": "ru", "pair": "ru-p01", "source": "own-2026-12-16", "text": "Я позвонил ему, и он сразу всё объяснил"}
+{"id": "oru242", "kind": "comma", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r06", "text": "Я позвонил, а он ушёл"}
+{"id": "oru243", "kind": "comma", "lang": "ru", "pair": "ru-p03", "source": "own-2026-12-16", "text": "Я проверил логи, и ошибок там нет"}
+{"id": "oru244", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Я рад, что всё обошлось"}
+{"id": "oru245", "kind": "comma", "lang": "ru", "source": "own-2026-12-16", "text": "Я устал, но доделаю это сегодня"}
+{"id": "oru246", "kind": "comma", "lang": "ru", "source": "build-15/inner#4", "text": "Я хотел уйти, но остался"}
+{"id": "oru247", "kind": "fragment", "lang": "ru", "source": "build-15/inner#15", "text": "Если хочешь"}
+{"id": "oru248", "kind": "fragment", "lang": "ru", "source": "build-15/inner#16", "text": "Мы пойдём когда"}
+{"id": "oru249", "kind": "fragment", "lang": "ru", "source": "build-15/inner#19", "text": "Она взяла зонт и"}
+{"id": "oru250", "kind": "fragment", "lang": "ru", "source": "build-15/inner#17", "text": "После того как"}
+{"id": "oru251", "kind": "fragment", "lang": "ru", "source": "build-15/inner#14", "text": "Я думаю что"}
+{"id": "oru252", "kind": "fragment", "lang": "ru", "source": "build-15/inner#18", "text": "Я пришёл чтобы"}
+{"id": "oru253", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Вечером мы с друзьями пойдём в кино"}
+{"id": "oru254", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r13", "text": "Всё будет хорошо"}
+{"id": "oru255", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Давай встретимся у входа в метро"}
+{"id": "oru256", "kind": "none", "lang": "ru", "pair": "ru-p11", "source": "own-2026-12-16", "text": "Делай что хочешь"}
+{"id": "oru257", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Добавь логирование в обработчик запросов"}
+{"id": "oru258", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Запиши результаты проверки в журнал"}
+{"id": "oru259", "kind": "none", "lang": "ru", "pair": "ru-p10", "source": "own-2026-12-16", "text": "Запусти тесты и пришли мне результат"}
+{"id": "oru260", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Как дела на новой работе"}
+{"id": "oru261", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r09", "text": "Когда начнётся встреча"}
+{"id": "oru262", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Когда ты вернёшься из отпуска"}
+{"id": "oru263", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Который час сейчас в Москве"}
+{"id": "oru264", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Кто отвечает за деплой на этой неделе"}
+{"id": "oru265", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r15", "text": "Кто скажет мне правду"}
+{"id": "oru266", "kind": "none", "lang": "ru", "source": "build-15/inner#12", "text": "Куда улетели птицы"}
+{"id": "oru267", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Купи по дороге хлеб и молоко"}
+{"id": "oru268", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r17", "text": "Мама мыла раму"}
+{"id": "oru269", "kind": "none", "lang": "ru", "pair": "ru-p02", "source": "own-2026-12-16", "text": "Мама пришла с работы и села ужинать"}
+{"id": "oru270", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r16", "text": "Мы ели хлеб и сыр"}
+{"id": "oru271", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r11", "text": "Мы закончили работу"}
+{"id": "oru272", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Мы перенесли встречу на следующую неделю"}
+{"id": "oru273", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Мы поедем на поезде или на автобусе"}
+{"id": "oru274", "kind": "none", "lang": "ru", "source": "build-15/inner#9", "text": "Мы приехали на вокзал"}
+{"id": "oru275", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#keep01", "text": "Мы пришли домой"}
+{"id": "oru276", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Напиши мне после обеда"}
+{"id": "oru277", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Не забудь взять зонт на прогулку"}
+{"id": "oru278", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Не используй глобальные переменные в этом модуле"}
+{"id": "oru279", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Не меняй ничего в основной ветке без согласования"}
+{"id": "oru280", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Новая версия работает заметно быстрее старой"}
+{"id": "oru281", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Нужно купить подарок для мамы на день рождения"}
+{"id": "oru282", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Нужно обновить документацию до релиза"}
+{"id": "oru283", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Обнови зависимости и пересобери проект"}
+{"id": "oru284", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r18", "text": "Он говорил медленно и тихо"}
+{"id": "oru285", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Он знает об этом с самого начала"}
+{"id": "oru286", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Он опоздал больше чем на час"}
+{"id": "oru287", "kind": "none", "lang": "ru", "pair": "ru-p07", "source": "own-2026-12-16", "text": "Она пела и танцевала весь вечер"}
+{"id": "oru288", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Она работает в нашей компании уже пять лет"}
+{"id": "oru289", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Перенеси эту функцию в отдельный файл"}
+{"id": "oru290", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r10", "text": "Почему поезд опаздывает"}
+{"id": "oru291", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Почему ты не отвечаешь на сообщения"}
+{"id": "oru292", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Проверь логи сервера за последние сутки"}
+{"id": "oru293", "kind": "none", "lang": "ru", "pair": "ru-p09", "source": "own-2026-12-16", "text": "Ребята закончили ремонт и уехали домой"}
+{"id": "oru294", "kind": "none", "lang": "ru", "source": "build-15/inner#10", "text": "Ребёнок весело смеётся"}
+{"id": "oru295", "kind": "none", "lang": "ru", "pair": "ru-p13", "source": "own-2026-12-16", "text": "Сделай как можно быстрее"}
+{"id": "oru296", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Сделай резервную копию перед обновлением"}
+{"id": "oru297", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Сколько времени займёт эта задача"}
+{"id": "oru298", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru08", "text": "Сколько стоит билет"}
+{"id": "oru299", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r14", "text": "У нас есть что обсудить"}
+{"id": "oru300", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Удали временные файлы из папки сборки"}
+{"id": "oru301", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Что нужно сделать в первую очередь"}
+{"id": "oru302", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Я думаю о новой работе уже месяц"}
+{"id": "oru303", "kind": "none", "lang": "ru", "source": "build-15/inner#11", "text": "Я не знаю ответа"}
+{"id": "oru304", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-more-dev.jsonl#r20", "text": "Я открыл GitHub и создал PR"}
+{"id": "oru305", "kind": "none", "lang": "ru", "pair": "ru-p08", "source": "own-2026-12-16", "text": "Я открыл файл и нашёл ошибку в третьей строке"}
+{"id": "oru306", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Я отправил тебе отчёт по почте утром"}
+{"id": "oru307", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Я подумал и решил остаться"}
+{"id": "oru308", "kind": "none", "lang": "ru", "pair": "ru-p01", "source": "own-2026-12-16", "text": "Я позвонил ему и всё объяснил"}
+{"id": "oru309", "kind": "none", "lang": "ru", "pair": "ru-p03", "source": "own-2026-12-16", "text": "Я проверил логи и перезапустил сервер"}
+{"id": "oru310", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Я работаю как фрилансер уже третий год"}
+{"id": "oru311", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Я сегодня работаю из дома весь день"}
+{"id": "oru312", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Я уже выхожу из дома"}
+{"id": "oru313", "kind": "none", "lang": "ru", "source": "fixtures/punctuation-dev.jsonl#ru09", "text": "Я уже дома"}
+{"id": "oru314", "kind": "none", "lang": "ru", "source": "own-2026-12-16", "text": "Я хочу поехать на море летом"}

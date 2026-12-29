@@ -1,0 +1,56 @@
+{"id": "ru-1", "category": "extra", "source": "ru", "text": "приввет", "expected": "привет", "next": "ru"}
+{"id": "ru-2", "category": "extra", "source": "ru", "text": "Очень хоорошо", "expected": "Очень хорошо", "next": "ru"}
+{"id": "ru-3", "category": "extra", "source": "ru", "text": "Спасиибо", "expected": "Спасибо", "next": "ru"}
+{"id": "ru-4", "category": "extra", "source": "ru", "text": "Новая раббота", "expected": "Новая работа", "next": "ru"}
+{"id": "ru-5", "category": "extra", "source": "ru", "text": "Нас ждут колллеги", "expected": "Нас ждут коллеги", "next": "ru"}
+{"id": "ru-6", "category": "extra", "source": "ru", "text": "Сегодня пятницаа", "expected": "Сегодня пятница", "next": "ru"}
+{"id": "ru-7", "category": "missing", "source": "ru", "text": "Первый клас", "expected": "Первый класс", "next": "ru"}
+{"id": "ru-8", "category": "missing", "source": "ru", "text": "Билетная каса", "expected": "Билетная касса", "next": "ru"}
+{"id": "ru-9", "category": "missing", "source": "ru", "text": "Мои колеги", "expected": "Мои коллеги", "next": "ru"}
+{"id": "ru-10", "category": "missing", "source": "ru", "text": "Проверить даные", "expected": "Проверить данные", "next": "ru"}
+{"id": "ru-11", "category": "missing", "source": "ru", "text": "Туристическая група", "expected": "Туристическая группа", "next": "ru"}
+{"id": "ru-12", "category": "missing", "source": "ru", "text": "Полный расказ", "expected": "Полный рассказ", "next": "ru"}
+{"id": "en-1", "category": "extra", "source": "en", "text": "helllo", "expected": "hello", "next": "en"}
+{"id": "en-2", "category": "extra", "source": "en", "text": "Hello worrld", "expected": "Hello world", "next": "en"}
+{"id": "en-3", "category": "extra", "source": "en", "text": "Good morrning", "expected": "Good morning", "next": "en"}
+{"id": "en-4", "category": "extra", "source": "en", "text": "Write a lettter", "expected": "Write a letter", "next": "en"}
+{"id": "en-5", "category": "extra", "source": "en", "text": "Thank youu", "expected": "Thank you", "next": "en"}
+{"id": "en-6", "category": "extra", "source": "en", "text": "Pplease", "expected": "Please", "next": "en"}
+{"id": "en-7", "category": "missing", "source": "en", "text": "helo", "expected": "hello", "next": "en"}
+{"id": "en-8", "category": "missing", "source": "en", "text": "See you tomorow", "expected": "See you tomorrow", "next": "en"}
+{"id": "en-9", "category": "missing", "source": "en", "text": "Post office adress", "expected": "Post office address", "next": "en"}
+{"id": "en-10", "category": "missing", "source": "en", "text": "I need coffe", "expected": "I need coffee", "next": "en"}
+{"id": "en-11", "category": "missing", "source": "en", "text": "Write a leter", "expected": "Write a letter", "next": "en"}
+{"id": "en-12", "category": "extra", "source": "en", "text": "Have a nice weekennd", "expected": "Have a nice weekend", "next": "en"}
+{"id": "dual-1", "category": "extra", "source": "en", "text": "ghbddtn", "expected": "привет", "next": "ru"}
+{"id": "dual-2", "category": "extra", "source": "ru", "text": "рудддщ", "expected": "hello", "next": "en"}
+{"id": "dual-3", "category": "missing", "source": "ru", "text": "рудщ", "expected": "hello", "next": "en"}
+{"id": "dual-4", "category": "missing", "source": "en", "text": "Первый rkfc", "expected": "Первый класс", "next": "ru"}
+{"id": "keep-1", "category": "keep", "source": "ru", "text": "привет", "expected": "привет", "next": "ru"}
+{"id": "keep-2", "category": "keep", "source": "ru", "text": "касса", "expected": "касса", "next": "ru"}
+{"id": "keep-3", "category": "keep", "source": "ru", "text": "Первый класс", "expected": "Первый класс", "next": "ru"}
+{"id": "keep-4", "category": "keep", "source": "ru", "text": "У меня новый балл", "expected": "У меня новый балл", "next": "ru"}
+{"id": "keep-5", "category": "keep", "source": "ru", "text": "Она пришла на бал", "expected": "Она пришла на бал", "next": "ru"}
+{"id": "keep-6", "category": "keep", "source": "ru", "text": "Моя группа", "expected": "Моя группа", "next": "ru"}
+{"id": "keep-7", "category": "keep", "source": "ru", "text": "Мои коллеги", "expected": "Мои коллеги", "next": "ru"}
+{"id": "keep-8", "category": "keep", "source": "ru", "text": "суббота", "expected": "суббота", "next": "ru"}
+{"id": "keep-9", "category": "keep", "source": "ru", "text": "Мир во всём мире", "expected": "Мир во всём мире", "next": "ru"}
+{"id": "keep-10", "category": "keep", "source": "ru", "text": "Я люблю кофе", "expected": "Я люблю кофе", "next": "ru"}
+{"id": "keep-11", "category": "keep", "source": "en", "text": "hello", "expected": "hello", "next": "en"}
+{"id": "keep-12", "category": "keep", "source": "en", "text": "Write a letter", "expected": "Write a letter", "next": "en"}
+{"id": "keep-13", "category": "keep", "source": "en", "text": "I need coffee", "expected": "I need coffee", "next": "en"}
+{"id": "keep-14", "category": "keep", "source": "en", "text": "See you tomorrow", "expected": "See you tomorrow", "next": "en"}
+{"id": "keep-15", "category": "keep", "source": "en", "text": "Very good", "expected": "Very good", "next": "en"}
+{"id": "keep-16", "category": "keep", "source": "en", "text": "The red balloon", "expected": "The red balloon", "next": "en"}
+{"id": "keep-17", "category": "keep", "source": "en", "text": "She will call", "expected": "She will call", "next": "en"}
+{"id": "keep-18", "category": "keep", "source": "en", "text": "Please stop", "expected": "Please stop", "next": "en"}
+{"id": "keep-19", "category": "keep", "source": "en", "text": "I can feel", "expected": "I can feel", "next": "en"}
+{"id": "keep-20", "category": "keep", "source": "en", "text": "All is well", "expected": "All is well", "next": "en"}
+{"id": "keep-21", "category": "keep", "source": "en", "text": "the desert", "expected": "the desert", "next": "en"}
+{"id": "keep-22", "category": "keep", "source": "en", "text": "the dessert", "expected": "the dessert", "next": "en"}
+{"id": "keep-23", "category": "protected", "source": "en", "text": "GitHub", "expected": "GitHub", "next": "en"}
+{"id": "keep-24", "category": "protected", "source": "en", "text": "HTTP", "expected": "HTTP", "next": "en"}
+{"id": "keep-25", "category": "protected", "source": "en", "text": "user@example.org", "expected": "user@example.org", "next": "en"}
+{"id": "keep-26", "category": "protected", "source": "en", "text": "https://example.org", "expected": "https://example.org", "next": "en"}
+{"id": "keep-27", "category": "protected", "source": "en", "text": "hello_world", "expected": "hello_world", "next": "en"}
+{"id": "keep-28", "category": "protected", "source": "en", "text": "я открыл PR", "expected": "я открыл PR", "next": "en"}

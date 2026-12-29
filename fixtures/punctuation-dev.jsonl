@@ -1,0 +1,28 @@
+{"id":"ru01","trigger":"sentence","text":"Я знаю что он придёт.","expected":"Я знаю, что он придёт."}
+{"id":"ru02","trigger":"sentence","text":"Напиши когда будешь дома.","expected":"Напиши, когда будешь дома."}
+{"id":"ru03","trigger":"sentence","text":"Когда стемнело мы вернулись.","expected":"Когда стемнело, мы вернулись."}
+{"id":"ru04","trigger":"sentence","text":"Привет Анна!","expected":"Привет, Анна!"}
+{"id":"ru05","trigger":"sentence","text":"Он устал но продолжал работать.","expected":"Он устал, но продолжал работать."}
+{"id":"ru06","trigger":"sentence","text":"Знаешь где лежат ключи?","expected":"Знаешь, где лежат ключи?"}
+{"id":"ru07","trigger":"command","text":"Привет Анна я отправлю отчёт","expected":"Привет, Анна, я отправлю отчёт."}
+{"id":"ru08","trigger":"command","text":"Сколько стоит билет","expected":"Сколько стоит билет?"}
+{"id":"ru09","trigger":"command","text":"Я уже дома","expected":"Я уже дома."}
+{"id":"ru10","trigger":"command","text":"Я знаю, что ты занят","expected":"Я знаю, что ты занят."}
+{"id":"en01","trigger":"sentence","text":"If it rains stay home.","expected":"If it rains, stay home."}
+{"id":"en02","trigger":"sentence","text":"Yes I agree.","expected":"Yes, I agree."}
+{"id":"en03","trigger":"sentence","text":"Thanks Maria!","expected":"Thanks, Maria!"}
+{"id":"en04","trigger":"sentence","text":"However we need more time.","expected":"However, we need more time."}
+{"id":"en05","trigger":"command","text":"Where are the keys","expected":"Where are the keys?"}
+{"id":"en06","trigger":"command","text":"I sent the report","expected":"I sent the report."}
+{"id":"en07","trigger":"command","text":"Hello, are you there","expected":"Hello, are you there?"}
+{"id":"en08","trigger":"command","text":"Are you ready Anna","expected":"Are you ready, Anna?"}
+{"id":"keep01","trigger":"sentence","text":"Мы пришли домой.","expected":"Мы пришли домой."}
+{"id":"keep02","trigger":"sentence","text":"Я знаю, что он придёт.","expected":"Я знаю, что он придёт."}
+{"id":"keep03","trigger":"sentence","text":"I think you are right.","expected":"I think you are right."}
+{"id":"keep04","trigger":"sentence","text":"Are you ready?","expected":"Are you ready?"}
+{"id":"keep05","trigger":"command","text":"Казнить нельзя помиловать","expected":"Казнить нельзя помиловать"}
+{"id":"guard01","trigger":"sentence","text":"Встреча 12.06.2026 в 10:00.","expected":"Встреча 12.06.2026 в 10:00."}
+{"id":"guard02","trigger":"command","text":"Почта user@example.org","expected":"Почта user@example.org"}
+{"id":"guard03","trigger":"command","text":"Open https://example.org/a","expected":"Open https://example.org/a"}
+{"id":"guard04","trigger":"sentence","text":"Цена 13,50 рубля.","expected":"Цена 13,50 рубля."}
+{"id":"guard05","trigger":"sentence","text":"Привет 🙂!","expected":"Привет 🙂!"}

@@ -1,0 +1,50 @@
+{"id": "ru-typo-1", "category": "typo", "source": "ru", "text": "Я отпарвлю", "expected": "Я отправлю", "next": "ru"}
+{"id": "ru-keep-1", "category": "keep", "source": "ru", "text": "Я отправлю", "expected": "Я отправлю", "next": "ru"}
+{"id": "ru-typo-2", "category": "typo", "source": "ru", "text": "Мы сегодня встертимся", "expected": "Мы сегодня встретимся", "next": "ru"}
+{"id": "ru-keep-2", "category": "keep", "source": "ru", "text": "Мы сегодня встретимся", "expected": "Мы сегодня встретимся", "next": "ru"}
+{"id": "ru-typo-3", "category": "typo", "source": "ru", "text": "Хорошего дян", "expected": "Хорошего дня", "next": "ru"}
+{"id": "ru-keep-3", "category": "keep", "source": "ru", "text": "Хорошего дня", "expected": "Хорошего дня", "next": "ru"}
+{"id": "ru-typo-4", "category": "typo", "source": "ru", "text": "Доброе утро колелги", "expected": "Доброе утро коллеги", "next": "ru"}
+{"id": "ru-keep-4", "category": "keep", "source": "ru", "text": "Доброе утро коллеги", "expected": "Доброе утро коллеги", "next": "ru"}
+{"id": "ru-typo-5", "category": "typo", "source": "ru", "text": "Отпарвлю", "expected": "Отправлю", "next": "ru"}
+{"id": "ru-keep-5", "category": "keep", "source": "ru", "text": "Отправлю", "expected": "Отправлю", "next": "ru"}
+{"id": "ru-typo-6", "category": "typo", "source": "ru", "text": "Спасибо больоше", "expected": "Спасибо большое", "next": "ru"}
+{"id": "ru-keep-6", "category": "keep", "source": "ru", "text": "Спасибо большое", "expected": "Спасибо большое", "next": "ru"}
+{"id": "ru-typo-7", "category": "typo", "source": "ru", "text": "Он играет в футобл", "expected": "Он играет в футбол", "next": "ru"}
+{"id": "ru-keep-7", "category": "keep", "source": "ru", "text": "Он играет в футбол", "expected": "Он играет в футбол", "next": "ru"}
+{"id": "ru-typo-8", "category": "typo", "source": "ru", "text": "Я читаю кнгиу", "expected": "Я читаю книгу", "next": "ru"}
+{"id": "ru-keep-8", "category": "keep", "source": "ru", "text": "Я читаю книгу", "expected": "Я читаю книгу", "next": "ru"}
+{"id": "en-typo-1", "category": "typo", "source": "en", "text": "Hello wrold", "expected": "Hello world", "next": "en"}
+{"id": "en-keep-1", "category": "keep", "source": "en", "text": "Hello world", "expected": "Hello world", "next": "en"}
+{"id": "en-typo-2", "category": "typo", "source": "en", "text": "Please check the reprot", "expected": "Please check the report", "next": "en"}
+{"id": "en-keep-2", "category": "keep", "source": "en", "text": "Please check the report", "expected": "Please check the report", "next": "en"}
+{"id": "en-typo-3", "category": "typo", "source": "en", "text": "See you tomrorow", "expected": "See you tomorrow", "next": "en"}
+{"id": "en-keep-3", "category": "keep", "source": "en", "text": "See you tomorrow", "expected": "See you tomorrow", "next": "en"}
+{"id": "en-typo-4", "category": "typo", "source": "en", "text": "I will send the emial", "expected": "I will send the email", "next": "en"}
+{"id": "en-keep-4", "category": "keep", "source": "en", "text": "I will send the email", "expected": "I will send the email", "next": "en"}
+{"id": "en-typo-5", "category": "typo", "source": "en", "text": "Thnaks", "expected": "Thanks", "next": "en"}
+{"id": "en-keep-5", "category": "keep", "source": "en", "text": "Thanks", "expected": "Thanks", "next": "en"}
+{"id": "en-typo-6", "category": "typo", "source": "en", "text": "Open the flie", "expected": "Open the file", "next": "en"}
+{"id": "en-keep-6", "category": "keep", "source": "en", "text": "Open the file", "expected": "Open the file", "next": "en"}
+{"id": "en-typo-7", "category": "typo", "source": "en", "text": "It was a great moive", "expected": "It was a great movie", "next": "en"}
+{"id": "en-keep-7", "category": "keep", "source": "en", "text": "It was a great movie", "expected": "It was a great movie", "next": "en"}
+{"id": "en-typo-8", "category": "typo", "source": "en", "text": "Have a nice dya", "expected": "Have a nice day", "next": "en"}
+{"id": "en-keep-8", "category": "keep", "source": "en", "text": "Have a nice day", "expected": "Have a nice day", "next": "en"}
+{"id": "en-both-1", "category": "combined", "source": "en", "text": "ghbtdn", "expected": "привет", "next": "ru"}
+{"id": "en-both-2", "category": "combined", "source": "en", "text": "cfgcb,j", "expected": "спасибо", "next": "ru"}
+{"id": "en-both-3", "category": "combined", "source": "en", "text": "h,fjnf", "expected": "работа", "next": "ru"}
+{"id": "en-both-4", "category": "combined", "source": "en", "text": "rbyuf", "expected": "книга", "next": "ru"}
+{"id": "en-both-5", "category": "combined", "source": "en", "text": "cjkdj", "expected": "слово", "next": "ru"}
+{"id": "en-both-6", "category": "combined", "source": "en", "text": "jdntn", "expected": "ответ", "next": "ru"}
+{"id": "ru-both-1", "category": "combined", "source": "ru", "text": "рдудщ", "expected": "hello", "next": "en"}
+{"id": "ru-both-2", "category": "combined", "source": "ru", "text": "ефртлы", "expected": "thanks", "next": "en"}
+{"id": "ru-both-3", "category": "combined", "source": "ru", "text": "цкщдв", "expected": "world", "next": "en"}
+{"id": "ru-both-4", "category": "combined", "source": "ru", "text": "еифду", "expected": "table", "next": "en"}
+{"id": "ru-both-5", "category": "combined", "source": "ru", "text": "цефук", "expected": "water", "next": "en"}
+{"id": "ru-both-6", "category": "combined", "source": "ru", "text": "уфьшд", "expected": "email", "next": "en"}
+{"id": "guard-1", "category": "protected", "source": "en", "text": "GitHub", "expected": "GitHub", "next": "en"}
+{"id": "guard-2", "category": "protected", "source": "en", "text": "HTTP", "expected": "HTTP", "next": "en"}
+{"id": "guard-3", "category": "protected", "source": "en", "text": "https://my.example/ghbtdn", "expected": "https://my.example/ghbtdn", "next": "en"}
+{"id": "guard-4", "category": "protected", "source": "en", "text": "API_KEY", "expected": "API_KEY", "next": "en"}
+{"id": "guard-5", "category": "protected", "source": "en", "text": "user@host.com", "expected": "user@host.com", "next": "en"}
+{"id": "guard-6", "category": "protected", "source": "en", "text": "issue42", "expected": "issue42", "next": "en"}

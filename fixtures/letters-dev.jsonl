@@ -1,0 +1,64 @@
+{"id": "letters-ru-missing-1", "category": "missing", "source": "ru", "text": "Где мой билт", "expected": "Где мой билет", "next": "ru"}
+{"id": "letters-ru-missing-2", "category": "missing", "source": "ru", "text": "Наступила весн", "expected": "Наступила весна", "next": "ru"}
+{"id": "letters-ru-missing-3", "category": "missing", "source": "ru", "text": "Мы ждём поез", "expected": "Мы ждём поезд", "next": "ru"}
+{"id": "letters-ru-missing-4", "category": "missing", "source": "ru", "text": "В комнате темо", "expected": "В комнате темно", "next": "ru"}
+{"id": "letters-ru-missing-5", "category": "missing", "source": "ru", "text": "Поставь будилник", "expected": "Поставь будильник", "next": "ru"}
+{"id": "letters-ru-missing-6", "category": "missing", "source": "ru", "text": "Замени ампу", "expected": "Замени лампу", "next": "ru"}
+{"id": "letters-en-missing-1", "category": "missing", "source": "en", "text": "Check your emal", "expected": "Check your email", "next": "en"}
+{"id": "letters-en-missing-2", "category": "missing", "source": "en", "text": "Please turn off the lght", "expected": "Please turn off the light", "next": "en"}
+{"id": "letters-en-missing-3", "category": "missing", "source": "en", "text": "I need a penci", "expected": "I need a pencil", "next": "en"}
+{"id": "letters-en-missing-4", "category": "missing", "source": "en", "text": "Drink some ater", "expected": "Drink some water", "next": "en"}
+{"id": "letters-en-missing-5", "category": "missing", "source": "en", "text": "Wash your hnds", "expected": "Wash your hands", "next": "en"}
+{"id": "letters-en-missing-6", "category": "missing", "source": "en", "text": "We had brakfast", "expected": "We had breakfast", "next": "en"}
+{"id": "letters-ru-extra-1", "category": "extra", "source": "ru", "text": "Пора варить обкед", "expected": "Пора варить обед", "next": "ru"}
+{"id": "letters-ru-extra-2", "category": "extra", "source": "ru", "text": "Принеси чистое полотенцке", "expected": "Принеси чистое полотенце", "next": "ru"}
+{"id": "letters-ru-extra-3", "category": "extra", "source": "ru", "text": "Выпал снерг", "expected": "Выпал снег", "next": "ru"}
+{"id": "letters-ru-extra-4", "category": "extra", "source": "ru", "text": "Потерял ключи от домва", "expected": "Потерял ключи от дома", "next": "ru"}
+{"id": "letters-ru-extra-5", "category": "extra", "source": "ru", "text": "Надень тёплую курстку", "expected": "Надень тёплую куртку", "next": "ru"}
+{"id": "letters-ru-extra-6", "category": "extra", "source": "ru", "text": "Завтра будет сдождь", "expected": "Завтра будет дождь", "next": "ru"}
+{"id": "letters-en-extra-1", "category": "extra", "source": "en", "text": "Please close the doqor", "expected": "Please close the door", "next": "en"}
+{"id": "letters-en-extra-2", "category": "extra", "source": "en", "text": "I forgot my wallket", "expected": "I forgot my wallet", "next": "en"}
+{"id": "letters-en-extra-3", "category": "extra", "source": "en", "text": "We ordered salmad", "expected": "We ordered salad", "next": "en"}
+{"id": "letters-en-extra-4", "category": "extra", "source": "en", "text": "Read the first chapgter", "expected": "Read the first chapter", "next": "en"}
+{"id": "letters-en-extra-5", "category": "extra", "source": "en", "text": "She plays the violink", "expected": "She plays the violin", "next": "en"}
+{"id": "letters-en-extra-6", "category": "extra", "source": "en", "text": "Set the table for tfour", "expected": "Set the table for four", "next": "en"}
+{"id": "letters-ru-substitution-1", "category": "substitution", "source": "ru", "text": "Позвони мне завтпа", "expected": "Позвони мне завтра", "next": "ru"}
+{"id": "letters-ru-substitution-2", "category": "substitution", "source": "ru", "text": "На улице холосно", "expected": "На улице холодно", "next": "ru"}
+{"id": "letters-ru-substitution-3", "category": "substitution", "source": "ru", "text": "Отправь мне адркс", "expected": "Отправь мне адрес", "next": "ru"}
+{"id": "letters-ru-substitution-4", "category": "substitution", "source": "ru", "text": "Закажи такси в аэроплрт", "expected": "Закажи такси в аэропорт", "next": "ru"}
+{"id": "letters-ru-substitution-5", "category": "substitution", "source": "ru", "text": "Открой входную двкрь", "expected": "Открой входную дверь", "next": "ru"}
+{"id": "letters-ru-substitution-6", "category": "substitution", "source": "ru", "text": "Каждый месяц плачу за интернкт", "expected": "Каждый месяц плачу за интернет", "next": "ru"}
+{"id": "letters-en-substitution-1", "category": "substitution", "source": "en", "text": "Brush your teerh", "expected": "Brush your teeth", "next": "en"}
+{"id": "letters-en-substitution-2", "category": "substitution", "source": "en", "text": "The sky is blie", "expected": "The sky is blue", "next": "en"}
+{"id": "letters-en-substitution-3", "category": "substitution", "source": "en", "text": "Send me a phpto", "expected": "Send me a photo", "next": "en"}
+{"id": "letters-en-substitution-4", "category": "substitution", "source": "en", "text": "My flight leaves tonigjt", "expected": "My flight leaves tonight", "next": "en"}
+{"id": "letters-en-substitution-5", "category": "substitution", "source": "en", "text": "Turn to the rigjt", "expected": "Turn to the right", "next": "en"}
+{"id": "letters-en-substitution-6", "category": "substitution", "source": "en", "text": "We went for a long wslk", "expected": "We went for a long walk", "next": "en"}
+{"id": "letters-en-combined-1", "category": "combined", "source": "en", "text": "Подпиши этот ljrvtyn", "expected": "Подпиши этот документ", "next": "ru"}
+{"id": "letters-en-combined-2", "category": "combined", "source": "en", "text": "Зазвонил ntkrtajy", "expected": "Зазвонил телефон", "next": "ru"}
+{"id": "letters-en-combined-3", "category": "combined", "source": "en", "text": "Купи свежее vjkhrj", "expected": "Купи свежее молоко", "next": "ru"}
+{"id": "letters-en-combined-4", "category": "combined", "source": "en", "text": "Открой свою ntjhflm", "expected": "Открой свою тетрадь", "next": "ru"}
+{"id": "letters-ru-combined-1", "category": "combined", "source": "ru", "text": "Please open the цштщц", "expected": "Please open the window", "next": "en"}
+{"id": "letters-ru-combined-2", "category": "combined", "source": "ru", "text": "We went to the ьфклвуе", "expected": "We went to the market", "next": "en"}
+{"id": "letters-ru-combined-3", "category": "combined", "source": "ru", "text": "Plan for the агешку", "expected": "Plan for the future", "next": "en"}
+{"id": "letters-ru-combined-4", "category": "combined", "source": "ru", "text": "We missed the екышт", "expected": "We missed the train", "next": "en"}
+{"id": "letters-ru-keep-1", "category": "keep", "source": "ru", "text": "Я купил билет", "expected": "Я купил билет", "next": "ru"}
+{"id": "letters-ru-keep-2", "category": "keep", "source": "ru", "text": "Впереди крутой поворот", "expected": "Впереди крутой поворот", "next": "ru"}
+{"id": "letters-ru-keep-3", "category": "keep", "source": "ru", "text": "На столе лежит карта", "expected": "На столе лежит карта", "next": "ru"}
+{"id": "letters-ru-keep-4", "category": "keep", "source": "ru", "text": "Утром был туман", "expected": "Утром был туман", "next": "ru"}
+{"id": "letters-ru-keep-5", "category": "keep", "source": "ru", "text": "Мы ждём поезд", "expected": "Мы ждём поезд", "next": "ru"}
+{"id": "letters-ru-keep-6", "category": "keep", "source": "ru", "text": "Я иду домой", "expected": "Я иду домой", "next": "ru"}
+{"id": "letters-ru-keep-7", "category": "keep", "source": "ru", "text": "Мне написала Марина", "expected": "Мне написала Марина", "next": "ru"}
+{"id": "letters-ru-keep-8", "category": "keep", "source": "ru", "text": "Сегодня дежурит Павел", "expected": "Сегодня дежурит Павел", "next": "ru"}
+{"id": "letters-en-keep-1", "category": "keep", "source": "en", "text": "Check the price", "expected": "Check the price", "next": "en"}
+{"id": "letters-en-keep-2", "category": "keep", "source": "en", "text": "I won a prize", "expected": "I won a prize", "next": "en"}
+{"id": "letters-en-keep-3", "category": "keep", "source": "en", "text": "Please close the door", "expected": "Please close the door", "next": "en"}
+{"id": "letters-en-keep-4", "category": "keep", "source": "en", "text": "I forgot my wallet", "expected": "I forgot my wallet", "next": "en"}
+{"id": "letters-en-keep-5", "category": "keep", "source": "en", "text": "Take a deep breath", "expected": "Take a deep breath", "next": "en"}
+{"id": "letters-en-keep-6", "category": "keep", "source": "en", "text": "They live near the coast", "expected": "They live near the coast", "next": "en"}
+{"id": "letters-en-keep-7", "category": "keep", "source": "en", "text": "My name is Alice", "expected": "My name is Alice", "next": "en"}
+{"id": "letters-en-keep-8", "category": "keep", "source": "en", "text": "Please call Robert", "expected": "Please call Robert", "next": "en"}
+{"id": "letters-ru-protected-1", "category": "protected", "source": "ru", "text": "Она поступила в МГУ", "expected": "Она поступила в МГУ", "next": "ru"}
+{"id": "letters-ru-protected-2", "category": "protected", "source": "ru", "text": "Мы смотрим КВН", "expected": "Мы смотрим КВН", "next": "ru"}
+{"id": "letters-en-protected-1", "category": "protected", "source": "en", "text": "Read the PDF", "expected": "Read the PDF", "next": "en"}
+{"id": "letters-en-protected-2", "category": "protected", "source": "en", "text": "I use TypeScript", "expected": "I use TypeScript", "next": "en"}
