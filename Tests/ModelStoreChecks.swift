@@ -294,14 +294,18 @@ func checkModelStore() async throws -> Int {
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }
     check(ModelChoice.remembered(in: defaults) == .none, "nothing remembered")
-    ModelChoice.remember(URL(fileURLWithPath: "/x/\(large.fileName)"), specs: [small, large], in: defaults)
+    let known = [URL(fileURLWithPath: "/x/\(large.fileName)"), URL(fileURLWithPath: "/y/\(small.fileName)")]
+    ModelChoice.remember(known[0], specs: [small, large], known: known, in: defaults)
     check(ModelChoice.remembered(in: defaults) == .catalog("big"), "a catalog model is remembered by id")
     check(defaults.string(forKey: ModelChoice.key) == "big", "under the choice key")
     let own = URL(fileURLWithPath: "/Users/someone/own.gguf")
-    ModelChoice.remember(own, specs: [small, large], in: defaults)
+    ModelChoice.remember(own, specs: [small, large], known: known, in: defaults)
     check(ModelChoice.remembered(in: defaults) == .file(own) && defaults.string(forKey: ModelChoice.key) == nil,
           "a file of their own replaces the id")
-    ModelChoice.remember(URL(fileURLWithPath: "/y/\(small.fileName)"), specs: [small, large], in: defaults)
+    let same = URL(fileURLWithPath: "/downloads/\(small.fileName)")
+    ModelChoice.remember(same, specs: [small, large], known: known, in: defaults)
+    check(ModelChoice.remembered(in: defaults) == .file(same), "a file of a catalog model's name in another folder is remembered by its path")
+    ModelChoice.remember(known[1], specs: [small, large], known: known, in: defaults)
     check(ModelChoice.remembered(in: defaults) == .catalog("test") && defaults.string(forKey: ModelChoice.fileKey) == nil,
           "a catalog model replaces the file")
 

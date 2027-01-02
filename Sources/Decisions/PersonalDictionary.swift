@@ -1,44 +1,36 @@
 import Foundation
 
-/// Where history and the personal dictionary are kept (T5.1, T5.2). Under `TYPETUNE_SANDBOX` (set by
-/// `scripts/app-check.sh`) nothing of the owner's is touched: no keychain item, no file in the home directory, no
-/// word in the macOS dictionary. An empty `TYPETUNE_SANDBOX` means a sandbox was asked for with no directory: nothing
+/// Where the personal dictionary is kept (T5.2). Under `TYPETUNE_SANDBOX` (set by `scripts/app-check.sh`) nothing of the owner's is touched: no file in
+/// the home directory, no word in the macOS dictionary. An empty `TYPETUNE_SANDBOX` means a sandbox was asked for with no directory: nothing
 /// is kept at all. The caller passes `ProcessInfo.processInfo.environment`.
 public enum PersonalStorage: Sendable, Equatable {
-    /// History: the owner's file, the key in the login keychain.
-    case owner(file: URL)
-    /// History: a file in the sandbox, the key only in memory. Dictionary: a word file in the sandbox.
+    /// A word file in the sandbox.
     case sandbox(file: URL)
-    /// Dictionary: the macOS user dictionary (`NSSpellChecker`).
+    /// The macOS user dictionary (`NSSpellChecker`).
     case system
     /// Nothing is kept.
     case none
 
-    public static func history(environment: [String: String], home: URL) -> PersonalStorage {
-        guard environment["TYPETUNE_SANDBOX"] != nil else {
-            let file = SealedHistoryFile.location(environment: [:], home: home)
-            return file.map { .owner(file: $0) } ?? .none
+    private static func folder(environment: [String: String], home: URL) -> URL? {
+        guard let sandbox = environment["TYPETUNE_SANDBOX"] else {
+            return home.appendingPathComponent("Library/Application Support/TypeTune", isDirectory: true)
         }
-        return SealedHistoryFile.location(environment: environment, home: home).map { .sandbox(file: $0) } ?? .none
+        return sandbox.isEmpty ? nil : URL(fileURLWithPath: sandbox, isDirectory: true)
     }
 
-    /// The list of words TypeTune learned (`TrackingDictionary`): a plain file, as the words themselves are plain in the
-    /// macOS dictionary. Beside the history file for the owner, in the sandbox under `TYPETUNE_SANDBOX`.
+    /// The list of words TypeTune learned (`TrackingDictionary`): a plain file, as the words themselves are plain in the macOS dictionary.
     public static func learnedList(environment: [String: String], home: URL) -> URL? {
-        guard let history = SealedHistoryFile.location(environment: environment, home: home) else { return nil }
-        return history.deletingLastPathComponent().appendingPathComponent("LearnedWords.txt")
+        folder(environment: environment, home: home)?.appendingPathComponent("LearnedWords.txt")
     }
 
-    /// The words kept as typed, with signs in them (`TrackingDictionary`): beside the history file, or in the sandbox.
+    /// The words kept as typed, with signs in them (`TrackingDictionary`).
     public static func typedList(environment: [String: String], home: URL) -> URL? {
-        guard let history = SealedHistoryFile.location(environment: environment, home: home) else { return nil }
-        return history.deletingLastPathComponent().appendingPathComponent("TypedWords.txt")
+        folder(environment: environment, home: home)?.appendingPathComponent("TypedWords.txt")
     }
 
-    /// Words whose fix was undone once (`UndoLessons`): beside the history file, or in the sandbox.
+    /// Words whose fix was undone once (`UndoLessons`).
     public static func undoneList(environment: [String: String], home: URL) -> URL? {
-        guard let history = SealedHistoryFile.location(environment: environment, home: home) else { return nil }
-        return history.deletingLastPathComponent().appendingPathComponent("UndoneWords.txt")
+        folder(environment: environment, home: home)?.appendingPathComponent("UndoneWords.txt")
     }
 
     public static func dictionary(environment: [String: String]) -> PersonalStorage {
@@ -304,13 +296,6 @@ public enum PersonalWordPolicy {
         restored ? original : nil
     }
 
-    /// History teaches a word only if what the word reads as in the other layout is no word the system knows: `ghbdtn`
-    /// is «привет» typed in the wrong layout, and learning it would stop the correction everywhere.
-    public static func learnsFromHistory(_ word: String, translation: (String) -> String?,
-                                         systemKnows: (String) -> Bool) -> Bool {
-        guard let other = translation(word) else { return true }
-        return !systemKnows(other)
-    }
 }
 
 /// Build 34: what an undone fix teaches. One undo used to put the word into the personal dictionary for good, and a word typed in the
@@ -322,10 +307,17 @@ public struct UndoLessons: Sendable {
 
     public init(undone: FilePersonalDictionary) { self.undone = undone }
 
+    /// The word an undone phrase was about; nil if it had more than one fix: the undo takes them all back and says of none that the word is the owner's.
+    public static func word(of replaced: [(old: String, new: String)]) -> String? {
+        guard replaced.count == 1, let word = replaced.first?.old, !word.contains(" ") else { return nil }
+        return word
+    }
+
     /// Whether the word of this undo goes into the dictionary now.
     public func learns(_ word: String, translation: (String) -> String?, systemKnows: (String) -> Bool) -> Bool {
-        let word = PersonalWord.normalized(word) ?? word.lowercased()
-        guard !Self.isSlip(word, translation: translation, systemKnows: systemKnows) else { return false }
+        // With its signs too: `pyf.` is «знаю», and without the dot «зна», no word at all.
+        let typed = word.lowercased(), word = PersonalWord.normalized(word) ?? typed
+        guard ![word, typed].contains(where: { Self.isSlip($0, translation: translation, systemKnows: systemKnows) }) else { return false }
         if undone.contains(word) { return true }
         undone.learn(word)
         return false
@@ -347,69 +339,5 @@ public struct UndoLessons: Sendable {
             guard dictionary.unlearn(word), !isSlip(word, translation: translation, systemKnows: systemKnows) else { continue }
             dictionary.learn(word)
         }
-    }
-}
-
-/// The words of a history scan, asked of the system one small step at a time (the main thread is never held long).
-public struct WordLearner {
-    public enum Verdict: Sendable, Equatable {
-        /// The word was taken.
-        case learned
-        /// Already in the dictionary (or learning is off): asked again at a later scan.
-        case known
-        /// Refused (the system knows it, it is a layout slip, it could not be kept): not asked again in this process.
-        case rejected
-    }
-
-    public private(set) var queue: [String]
-    public private(set) var remaining: Int
-    public private(set) var rejected: Set<String>
-
-    /// - rejected: words refused by earlier scans of this process; they leave the queue at once.
-    public init(queue: [String], limit: Int, rejected: Set<String> = []) {
-        self.queue = queue.filter { !rejected.contains($0) }
-        remaining = limit
-        self.rejected = rejected
-    }
-
-    public var isDone: Bool { queue.isEmpty || remaining <= 0 }
-
-    /// Takes words from the queue while `isOver` is false; `accept` judges and learns one and says whether it did.
-    /// Returns the words learned in this step.
-    public mutating func step(isOver: () -> Bool, accept: (String) -> Verdict) -> Int {
-        var learned = 0
-        while !isDone, !isOver() {
-            let word = queue.removeFirst()
-            switch accept(word) {
-            case .learned:
-                learned += 1
-                remaining -= 1
-            case .known: break
-            case .rejected: rejected.insert(word)
-            }
-        }
-        return learned
-    }
-}
-
-public enum PersonalWordSelection {
-    /// The cheap part of `fromHistory`: words typed on `minimumDays` days and more, most days first. Which are learned
-    /// already is the learner's step to ask (`WordLearner`), a few words at a time.
-    public static func candidates(days: [String: Int], minimumDays: Int) -> [String] {
-        var found: [(word: String, days: Int)] = []
-        for (text, count) in days where count >= minimumDays {
-            guard let word = PersonalWord.normalized(text), PersonalWord.isPlain(text) else { continue }
-            found.append((word, count))
-        }
-        found.sort { $0.days != $1.days ? $0.days > $1.days : $0.word < $1.word }
-        return found.map { $0.word }
-    }
-
-    /// Words typed on `minimumDays` different days (`TypingHistory.wordDays`) that the system does not know and that
-    /// are not learned yet: the dictionary takes them. Sorted. History keeps what was left uncorrected.
-    public static func fromHistory(days: [String: Int], minimumDays: Int, systemKnows: (String) -> Bool,
-                                   learned: (String) -> Bool) -> [String] {
-        days.filter { $0.value >= minimumDays }.keys.compactMap(PersonalWord.normalized)
-            .filter { !systemKnows($0) && !learned($0) }.sorted()
     }
 }

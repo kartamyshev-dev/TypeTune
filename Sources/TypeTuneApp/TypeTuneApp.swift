@@ -41,7 +41,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             return self.session.isPaused || !self.mode.works
         }
         chromium.start()
-        changes = mode.$enabled.combineLatest(mode.$automaticCorrections, session.$isPaused).dropFirst().receive(on: RunLoop.main)
+        changes = mode.$enabled.combineLatest(mode.$automaticCorrections, session.$isPaused, mode.$excludedApps).dropFirst().receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.chromium.refresh() }
         let panel = StatusPanel(session: session, mode: mode)
         self.panel = panel
@@ -49,7 +49,6 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             panel.open(pinned: true)
         } else {
             LoginItem.enableOnce()
-            ScreenTalk.start()
             // The first start, or a right was taken away: the panel says what to do. A moment later the icon has its place.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
                 if mode.boardState(session).problem != nil { panel.open() }

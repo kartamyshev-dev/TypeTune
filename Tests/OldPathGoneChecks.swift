@@ -1,7 +1,7 @@
 import Foundation
 
 /// T9.2: the old path (panels over the app, automatic edits over AX, its own key tap, the poll's suggestions) is gone from the
-/// sources. Source invariants, run from the repository root.
+/// sources, and by decision 75 so are the continuations with the typing history and the picture of the screen they needed. Source invariants, run from the repository root.
 func checkOldPathGone() throws -> Int {
     struct Failure: Error { let message: String }
     var count = 0
@@ -16,17 +16,18 @@ func checkOldPathGone() throws -> Int {
     for gone in ["Sources/TypeTuneApp/SuggestionPanel.swift", "Sources/TypeTuneApp/KeyType/CompletionAcceptanceController.swift",
                  "Sources/TypeTuneApp/PunctuationShortcut.swift", "Sources/Decisions/KeyType/CompletionPromotionCache.swift",
                  "Sources/Decisions/TypingPrediction.swift", "Sources/Decisions/AutoApplyPolicy.swift",
-                 "Sources/Decisions/FieldEdit.swift"] {
+                 "Sources/Decisions/FieldEdit.swift", "Sources/TypeTuneApp/Continuation", "Sources/Decisions/Completion",
+                 "Sources/TypeTuneApp/HistoryRecorder.swift", "Sources/Decisions/TypingHistory.swift"] {
         try expect(!fileManager.fileExists(atPath: root + "/" + gone), "file is gone: " + gone)
     }
-    let app = ["SystemMode", "TypeTuneApp", "EditorBridge", "KeyTap"].map { text("Sources/TypeTuneApp/\($0).swift") }.joined()
+    let app = ["SystemMode", "TypeTuneApp", "EditorBridge", "KeyTap", "HerdrScreen", "Interface/Panel"].map { text("Sources/TypeTuneApp/\($0).swift") }.joined()
     for word in ["wholeValue", "SuggestionPanel", "completionKeys", "CompletionAcceptanceController", "EditorBridge(",
-                 "continuations.v1", "continuationKeys.v1", "automaticSigns.v1", "scheduleSentence", "offerCompletion"] {
+                 "continuations.v1", "continuationKeys.v1", "automaticSigns.v1", "scheduleSentence", "offerCompletion",
+                 "inlineContinuations", "offerFromKey", "ScreenCaptureKit", "CGRequestScreenCaptureAccess", "typingHistory", "История набора"] {
         try expect(!app.contains(word), "no `\(word)` in the app")
     }
-    // What the owner reads: by decision 61 the end of a phrase is his own sign and Enter changes nothing; by decision 63 Tab is no key of ours.
-    let model = text("Sources/TypeTuneApp/Interface/ModelViews.swift"), offer = text("Sources/TypeTuneApp/Continuation/AppSuggestionHints.swift")
+    // What the owner reads: by decision 61 the end of a phrase is his own sign and Enter changes nothing.
+    let model = text("Sources/TypeTuneApp/Interface/ModelViews.swift")
     try expect(model.contains("Правка фразы") && !model.contains("на Enter") && !model.contains("сами не ставятся"), "no sign put by itself, nothing done at Enter")
-    try expect(offer.contains("static let message") && !offer.contains("не занимает Tab") && !offer.contains("за одну клавишу"), "no quarrel over Tab")
     return count
 }

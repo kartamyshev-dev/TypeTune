@@ -32,7 +32,9 @@ enum HostFieldPolicy {
     private static let terminals: Set<String> = [
         "com.apple.terminal", "com.googlecode.iterm2", "dev.warp.warp-stable", "com.mitchellh.ghostty",
         "com.mitchellh.ghostty.debug", "org.alacritty", "net.kovidgoyal.kitty", "com.github.wez.wezterm",
-        "dev.herdr.app"
+        "dev.herdr.app",
+        // Review 2027-01-01 №17, as their Homebrew casks name them: Termius, Hyper, Tabby, Rio.
+        "com.termius-dmg.mac", "co.zeit.hyper", "org.tabby", "com.raphaelamorim.rio"
     ]
     // Code editors: code is typed there; their text is read through AX or not edited at all.
     // Identifiers from Homebrew casks (Cursor: com.todesktop.230313mzl4w4u92; JetBrains IDEs share a prefix).

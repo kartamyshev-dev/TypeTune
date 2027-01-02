@@ -30,13 +30,6 @@ public enum HistoryLineFilter {
         return words >= 3 && words * 5 >= counted.count * 3
     }
 
-    /// The phrase lines of an input, in order, trimmed.
-    public static func textLines(_ text: String) -> [String] {
-        text.split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter(isText)
-    }
-
     private static let shellSyntax = ["|", "&&", "$(", "${", "`", ">>", "2>", "&>", "<<"]
     private static let codeSyntax = ["{", "}", "->", "=>", "==", "!=", "::", " = ", "/*"]
 

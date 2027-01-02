@@ -1,6 +1,7 @@
 import Combine
 import Decisions
 import Foundation
+import Inference
 import OSLog
 
 /// T9.1: where a model's download is.
@@ -23,8 +24,12 @@ package final class WorkbenchSession: ObservableObject {
     @Published package private(set) var phraseModel: URL?
     /// Decision 66: the folder of the comma model, put there by hand; nil: the phrase model sets the commas.
     package private(set) var commaModel: URL?
-    /// Decision 66: a model of its own for continuations, put there by hand (`offers/model.gguf`): one that only goes on with a text, not one trained to answer. Nil: the phrase model.
-    package private(set) var offerModel: URL?
+    /// A model that failed (`ModelHealth`): `phraseFailed` tells the panel.
+    @Published package private(set) var phraseFailed = false
+    private var phraseHealth = ModelHealth(), commaHealth = ModelHealth()
+    /// Installed and not failed a moment ago.
+    package var phraseWorks: Bool { phraseModel != nil && !phraseHealth.isDown() }
+    package var commaWorks: Bool { commaModel != nil && !commaHealth.isDown() }
     /// T9.1: the folder of downloaded models (nil: none, as in the checks), downloads in progress or failed, a note.
     @Published package private(set) var store: ModelStore?
     @Published package private(set) var downloads: [String: ModelDownload] = [:]
@@ -48,8 +53,6 @@ package final class WorkbenchSession: ObservableObject {
     private let engine = WorkbenchModel()
     private let phrases = PhraseEngine()
     private let commaEngine = CommaEngine()
-    /// Decision 63: continuations by the phrase model, on a queue of their own: a layout decision never waits behind one.
-    private let offers = WorkbenchModel(keepsPrompt: true)
 
     private var pauseTimer: Task<Void, Never>?
     /// T2.3: every call that reaches the model, by kind and origin, counts only (no text), to count calls per word.
@@ -163,11 +166,7 @@ package final class WorkbenchSession: ObservableObject {
         if phraseModel != phrase { phraseModel = phrase }
         commaModel = [store.root, directory].map { $0.appendingPathComponent("commas", isDirectory: true) }
             .first { FileManager.default.isReadableFile(atPath: $0.appendingPathComponent("model.gguf").path) }
-        offerModel = [store.root, directory].map { $0.appendingPathComponent("offers/model.gguf") }.first { FileManager.default.isReadableFile(atPath: $0.path) }
-        if phrase == nil {
-            phrases.unload()
-            if offerModel == nil { offers.unload() }
-        }
+        if phrase == nil { phrases.unload() }
         let sources = ModelCatalog.all.compactMap { spec in store.resolve(spec, development: directory).map { (spec, $0.url) } }
         localModels = sources.map(\.1)
         guard model == nil else { return }
@@ -188,14 +187,14 @@ package final class WorkbenchSession: ObservableObject {
     /// The owner's command to use this model: used now and remembered. `selectModel` stays for the checks and the driver.
     package func choose(_ url: URL) {
         selectModel(url)
-        if let defaults { ModelChoice.remember(url, specs: ModelCatalog.all, in: defaults) }
+        if let defaults { ModelChoice.remember(url, specs: ModelCatalog.all, known: localModels, in: defaults) }
     }
 
     package func url(of spec: ModelSpec) -> URL? { localModels.first { $0.lastPathComponent == spec.fileName } }
 
     /// T9.1: «Загрузить»: downloads the pinned file, checks its SHA-256 and only then gives it its name.
     package func download(_ spec: ModelSpec) {
-        guard let store, installs[spec.id] == nil else { return }
+        guard let store, installs[spec.id] == nil, !isImporting else { return }
         modelNote = nil
         downloads[spec.id] = .running(received: 0, total: spec.size)
         let downloader = self.downloader
@@ -247,6 +246,8 @@ package final class WorkbenchSession: ObservableObject {
     /// store; any other file is refused with a message (a file of their own is chosen with «Другой файл…»).
     package func installFile(_ file: URL) {
         guard let store, !isImporting else { return }
+        // Both write `<name>.part`.
+        guard installs.isEmpty else { return modelNote = "Сначала дождитесь конца загрузки или отмените её." }
         isImporting = true
         modelNote = nil
         Task { [weak self] in
@@ -313,7 +314,6 @@ package final class WorkbenchSession: ObservableObject {
         engine.shutdown()
         phrases.shutdown()
         commaEngine.shutdown()
-        offers.shutdown()
     }
 
     /// Decision 59: the end of the corrected phrase for a prompt of `PhraseFix`, or nil while paused or without the model.
@@ -321,7 +321,13 @@ package final class WorkbenchSession: ObservableObject {
         try Task.checkCancellation()
         guard !isPaused, switcher == nil, let phraseModel else { return nil }
         calls.debug("model call=phrase-fix")
-        let (text, ms) = try await phrases.complete(model: phraseModel, prompt: prompt)
+        let (text, ms): (String, Double)
+        do { (text, ms) = try await phrases.complete(model: phraseModel, prompt: prompt) } catch {
+            if Self.isFailure(error) { (phraseFailed, _) = (true, phraseHealth.failed()) }
+            throw error
+        }
+        phraseHealth.answered()
+        if phraseFailed { phraseFailed = false }
         try Task.checkCancellation()
         guard !isPaused, switcher == nil else { return nil }
         return (text, ms)
@@ -331,7 +337,39 @@ package final class WorkbenchSession: ObservableObject {
     package func commaOdds(_ words: [String]) async -> [OwnCommas.Mark: [Double]]? {
         guard !isPaused, switcher == nil, let commaModel else { return nil }
         calls.debug("model call=commas")
-        return try? await commaEngine.odds(folder: commaModel, words: words)
+        do {
+            let odds = try await commaEngine.odds(folder: commaModel, words: words)
+            commaHealth.answered()
+            return odds
+        } catch {
+            if Self.isFailure(error) { commaHealth.failed() }
+            return nil
+        }
+    }
+
+    /// The model itself failed: not a request called off, nor a line too long for it.
+    private static func isFailure(_ error: Error) -> Bool {
+        switch error as? InferenceError {
+        case .load, .evaluation: true
+        case .tokenization, nil: false
+        }
+    }
+
+    /// «Проверить файл»: a file of the right size may still be damaged (`ModelStore.status` looks at the size alone). Its hash is read, and a damaged one is removed, so
+    /// that it can be downloaded again.
+    package func checkPhraseFile() {
+        guard let store, !isImporting, store.status(ModelCatalog.phrase) == .ready else { return }
+        isImporting = true
+        modelNote = "Проверяется файл модели."
+        Task { [weak self] in
+            let whole = await Task.detached { store.verify(ModelCatalog.phrase) }.value
+            guard let self else { return }
+            isImporting = false
+            modelNote = whole ? "Файл модели цел." : "Файл модели повреждён и удалён. Загрузите его заново."
+            if !whole { try? FileManager.default.removeItem(at: store.url(for: ModelCatalog.phrase)) }
+            (phraseHealth, phraseFailed) = (ModelHealth(), false)
+            refreshModels()
+        }
     }
 
     package func suggestion(_ options: LayoutOptions) async throws -> LayoutInput? {
@@ -395,21 +433,6 @@ package final class WorkbenchSession: ObservableObject {
     package func warmUp() async throws -> Double? {
         guard !isPaused, switcher == nil, let model else { return nil }
         return try await engine.warmUp(model: model)
-    }
-
-    /// T8.3: the words of a continuation with their probabilities; the caller applies `CompletionGate`.
-    package func phrase(prompt: String, trigger: CompletionTrigger, maxWords: Int,
-                        stopBelow: Double) async throws -> [GeneratedWord] {
-        try Task.checkCancellation()
-        guard !isPaused, switcher == nil, let model else { return [] }
-        calls.debug("model call=phrase")
-        // Gemma offers something at two places of three after a word, Qwen at one of nine.
-        let own = offerModel ?? phraseModel
-        let (words, _) = try await (own == nil ? engine : offers).phrase(model: own ?? model, prompt: prompt, trigger: trigger,
-                                                                                 maxWords: maxWords, stopBelow: stopBelow)
-        try Task.checkCancellation()
-        guard !isPaused, switcher == nil, model == self.model else { return [] }
-        return words
     }
 
     package func punctuation(_ input: SignEdits, automatic: Bool = false) async throws -> SignEdits.Change? {

@@ -52,12 +52,6 @@ func checkHistoryLineFilter() throws -> Int {
     text("please fix the failing test before release", "English prose")
     text("проверь (если не сложно) ссылку https://github.com/x/y и ответь", "brackets and a link")
 
-    check(HistoryLineFilter.textLines("git status\nпочему ветка отстаёт от main?\n  ls -la\n") ==
-          ["почему ветка отстаёт от main?"], "only the phrase of three lines")
-    check(HistoryLineFilter.textLines("  сделай ревью и напиши отчёт  \r\n").first == "сделай ревью и напиши отчёт",
-          "a kept line is trimmed")
-    check(HistoryLineFilter.textLines("cd ~\nmake").isEmpty, "no phrase, nothing kept")
-
     if !failed.isEmpty { throw HistoryLineFilterFailure(failed: failed) }
     return count
 }

@@ -97,11 +97,11 @@ func checkBoundary() throws -> Int {
     try check(her.options.decide(scores: [0, LayoutChoice.margin]).flatMap { her.edit($0, layout: "ru") } == nil,
               "inside the margin")
 
-    // Undo erases the alternate, the boundary and the keys after it, and retypes them in the old layout.
-    try check(BoundaryWord.undo(original: "ghbdtn", corrected: "привет", boundary: " ", tail: "vb", layout: "abc") ==
-              KeystrokeEdit(deleteCount: 9, text: "ghbdtn vb", layout: "abc"), "undo with the next keys")
-    try check(BoundaryWord.undo(original: String(repeating: "g", count: 40), corrected: String(repeating: "п", count: 40),
-                                boundary: " ", tail: String(repeating: "v", count: 30), layout: "abc") == nil,
+    // Undo erases the alternate and the boundary, and retypes them in the old layout.
+    try check(BoundaryWord.undo(original: "ghbdtn", corrected: "привет", boundary: " ", layout: "abc") ==
+              KeystrokeEdit(deleteCount: 7, text: "ghbdtn ", layout: "abc"), "undo with the boundary")
+    try check(BoundaryWord.undo(original: String(repeating: "g", count: 64), corrected: String(repeating: "п", count: 64),
+                                boundary: " ", layout: "abc") == nil,
               "undo is bounded by a typed word")
     let rejected = RejectedEdit(offset: 14, original: "her")
     try check(rejected.suppresses(offset: 14, typed: "her") && !rejected.suppresses(offset: 20, typed: "her") &&

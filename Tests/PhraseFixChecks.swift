@@ -59,6 +59,28 @@ func checkPhraseFix() throws -> Int {
     check(done("оля не забудь поздавить бабушку", "Оля, не забудь поздороваться с бабушкой."), "Оля, не забудь поздавить бабушку.", "a rewritten run stays as typed")
     check(done("сделай отчет", "Конечно! Вот подробный отчёт за месяц:"), nil, "an answer instead of a correction")
     check(done("нужно 15 штук", "Нужно 50 штук."), "Нужно 15 штук.", "numbers stay")
+    // Review 2027-01-01 №4, 5: figures, and the owner's signs and letters between joined or split words, outlive any answer.
+    let quiet = PhraseFix.Allowed(marks: false)
+    check(done("жду 1-2 дня", "Жду 12 дня.", quiet), "Жду 1-2 дня", "a range is not a number")
+    check(done("позвони 8-800 завтра", "Позвони 8800 завтра.", quiet), "Позвони 8-800 завтра", "a phone number keeps its hyphens")
+    check(done("из-за дождя", "Изза дождя.", quiet), "Из-за дождя", "a hyphen does not vanish")
+    check(done("кто-то пришёл", "Кто то пришёл.", quiet), "Кто-то пришёл", "nor tears a word apart")
+    check(done("по-русски пиши", "По русски пиши.", quiet), "По-русски пиши", "nor after its prefix")
+    check(done("что-бы успеть", "Чтобы успеть.", quiet), "Чтобы успеть", "a hyphen that is a slip goes")
+    check(done("то-есть завтра", "То есть завтра.", quiet), "То есть завтра", "and one that should be a space")
+    check(done("вот на, счет оплаты", "Вот насчет оплаты", quiet), "Вот на, счет оплаты", "the owner's comma stays, the words are not joined")
+    check(done("вот на 😀 счет оплаты", "Вот насчет оплаты", quiet), "Вот на 😀 счет оплаты", "nor over an emoji")
+    check(done("это место - тоже самое", "Это место-тоже самое", quiet), "Это место - тоже самое", "nor over a dash")
+    check(done("это потомучто так", "Это потому, что так", .init(commas: false, marks: false)), "Это потому что так", "a split brings no comma of its own while commas are off")
+    check(done("это потомучто так", "Это потому, что так", quiet), "Это потому, что так", "and brings it while they are on")
+    check(done("всёравно приду", "Всё равно приду", quiet), "Всё равно приду", "the owner's ё in a split word")
+    check(done("В Место того", "Вместо того", quiet), "Вместо того", "no capital inside a joined word")
+    // Decision 76: «тся» and «ться» are both words, and taken for each other. No other word that exists becomes another one.
+    let real: Set<String> = ["встретится", "встретиться", "хочет", "кот", "код", "верный", "не"]
+    func another(_ old: String, _ new: String) -> Bool { PhraseFix.isAnotherWord(old, new, knows: real.contains) }
+    check(another("встретится", "встретиться") || another("встретиться", "встретится") ? "kept" : "corrected", "corrected", "тся and ться, both ways")
+    check(another("кот", "код") && another("встретится", "встретилась") ? "kept" : "corrected", "kept", "another word")
+    check(another("не верный", "неверный") || another("кажеться", "кажется") ? "kept" : "corrected", "corrected", "joined, or no word at all")
     // While typing: only what is behind the lag, no end of a sentence.
     check(typing("я думаю что он ", "Я думаю, что он", 2), "Я думаю что он ", "the comma belongs to the word after it, which is not settled yet")
     check(typing("я думаю что он прав ", "Я думаю, что он прав.", 3), "Я думаю, что он прав ", "with the word settled the comma comes")

@@ -11,8 +11,12 @@ public enum PhraseEnd {
     ///   an abbreviation («т.д.»), except «я».
     public static func holds(sign: Character?, code: UInt16, modifiers: KeyModifiers, typed: String, word: String, allowed: Bool) -> Bool {
         guard allowed, let sign, signs.contains(sign), modifiers.isDisjoint(with: .shortcut) else { return false }
-        return skip(code: code, typed: typed, word: word) == nil
+        let why = skip(code: code, typed: typed, word: word)
+        // A line of Latin words alone may be Russian in the other layout: `ghbdtn rfr ltkf?` (`OtherLayout.whole`). Its dot is «ю», and a command ends with none of the others.
+        return why == nil || why == "not-russian" && sign != "." && isLatin(FieldEdit.currentLine(in: typed))
     }
+
+    private static func isLatin(_ line: String) -> Bool { line.allSatisfy { !$0.isLetter || $0.isASCII } }
 
     /// Why a sign ends nothing here, by the text alone (a code of `WhyLog`); nil: `holds` holds it.
     public static func skip(code: UInt16, typed: String, word: String) -> String? {

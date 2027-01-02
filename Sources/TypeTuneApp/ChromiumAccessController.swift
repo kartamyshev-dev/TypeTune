@@ -29,6 +29,8 @@ final class ChromiumAccessController: ObservableObject {
     private nonisolated(unsafe) var meta: [Int32: (bundle: String, started: Int64)] = [:]
     /// On the queue: the switch, as the queue saw it last (a retry planned before the switch off must not undo it).
     private nonisolated(unsafe) var allowed = true
+    /// On the queue: `start` was called. A second copy of the app quits at once, and must not clear the record of the first.
+    private nonisolated(unsafe) var started = false
     private var observers: [NSObjectProtocol] = []
     private let own = Bundle.main.bundleIdentifier
     private nonisolated let log = Logger(subsystem: "dev.typetune.input", category: "ChromiumAccess")
@@ -39,7 +41,7 @@ final class ChromiumAccessController: ObservableObject {
     }
 
     func start() {
-        queue.async { self.allowed = true; self.recover() }
+        queue.async { (self.allowed, self.started) = (true, true); self.recover() }
         let center = NSWorkspace.shared.notificationCenter
         observers = [
             center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
@@ -66,7 +68,10 @@ final class ChromiumAccessController: ObservableObject {
         observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         observers = []
         let voiceOver = NSWorkspace.shared.isVoiceOverEnabled
-        queue.sync { self.allowed = false; self.putBack(voiceOver: voiceOver) }
+        queue.sync {
+            self.allowed = false
+            if self.started { self.putBack(voiceOver: voiceOver) }
+        }
     }
 
     func setEnabled(_ value: Bool) {
@@ -82,8 +87,14 @@ final class ChromiumAccessController: ObservableObject {
         }
     }
 
-    /// TypeTune was switched on or off, or a pause began or ended: the app in front does not wait for its next activation.
-    func refresh() { activated(NSWorkspace.shared.frontmostApplication) }
+    /// TypeTune was switched on or off, a pause began or ended, or an app was excluded: nothing waits for its next activation.
+    func refresh() {
+        if enabled, suspended() {
+            let voiceOver = NSWorkspace.shared.isVoiceOverEnabled
+            queue.async { self.putBack(voiceOver: voiceOver) }
+        }
+        activated(NSWorkspace.shared.frontmostApplication)
+    }
 
     private func activated(_ app: NSRunningApplication?) {
         guard let app, !app.isTerminated, app.processIdentifier != getpid() else { return }
@@ -195,8 +206,9 @@ final class ChromiumAccessController: ObservableObject {
     private nonisolated func retry(pid: pid_t, bundle: String?) {
         guard allowed, ledger.wants(pid: pid), NSRunningApplication(processIdentifier: pid) != nil else { return }
         queue.asyncAfter(deadline: .now() + ChromiumAccessLedger.retryAfter) { [weak self] in
-            guard let self, self.allowed, self.ledger.wants(pid: pid), NSRunningApplication(processIdentifier: pid) != nil else { return }
-            self.enable(pid: pid, bundle: bundle)
+            // By way of the main thread: a pause or an exclusion since the first try is seen there.
+            guard let self, self.allowed, self.ledger.wants(pid: pid) else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.activated(NSRunningApplication(processIdentifier: pid)) } }
         }
     }
 
@@ -230,7 +242,7 @@ final class ChromiumAccessController: ObservableObject {
     // MARK: On disk
 
     private nonisolated var recordFile: URL? {
-        if let sandbox { return URL(fileURLWithPath: sandbox, isDirectory: true).appendingPathComponent("chromium-access.json") }
+        if let sandbox { return sandbox.isEmpty ? nil : URL(fileURLWithPath: sandbox, isDirectory: true).appendingPathComponent("chromium-access.json") }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("TypeTune", isDirectory: true).appendingPathComponent("chromium-access.json")
     }

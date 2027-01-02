@@ -128,10 +128,10 @@ public enum PhraseFix {
             let a = own.map { plain($0.text) }.joined(), b = other.map { plain($0.text) }.joined()
             var takes = step.mine.upperBound <= limit && !other.isEmpty && (allowed.typos || a == b && own.count == other.count)
             if own.count == other.count {
-                takes = takes && isNear(a, b)
+                takes = takes && isNear(a, b) && zip(own, other).allSatisfy { keepsMarks($0.text, $1.text) }
             } else {
-                // Joined or split: the same letters, or one slip in them; never a name or a number («iPhone 15», «GPT-4»).
-                takes = takes && (a == b || isNear(a, b) && distance(Array(a), Array(b)) == 1 && min(own.count, other.count) == 1 && a.count > 5) &&
+                // Joined or split: the same letters, or one slip in them; never a name or a number («iPhone 15», «GPT-4»), nor over a sign of the owner's.
+                takes = takes && !isParted(own) && !isTorn(own, other) && (a == b || isNear(a, b) && distance(Array(a), Array(b)) == 1 && min(own.count, other.count) == 1 && a.count > 5) &&
                     !own.contains { $0.text.contains { $0.isNumber || $0.isASCII && $0.isLetter } }
             }
             if !takes, allowed.typos, step.mine.upperBound <= limit, a != b || own.count != other.count {
@@ -142,8 +142,9 @@ public enum PhraseFix {
                keeps(named(own.map(\.text)), named(other.map(\.text))) { takes = false }
             let words = takes ? other : own
             for (index, word) in words.enumerated() {
-                var text = takes ? spelled(word.text, typed: own.count == other.count ? own[index].text : a, first: result.isEmpty) : word.text
-                var before = word.before
+                var text = takes ? spelled(word.text, typed: own.count == other.count ? own[index].text : joined(own), first: result.isEmpty) : word.text
+                // Inside a split word the model may put a comma, as between any two: never another sign.
+                var before = takes && own.count != other.count && index > 0 ? between(typed: " ", model: word.before, final: false, allowed: allowed) : word.before
                 if index == 0 {
                     let typedBefore = own[0].before, proposed = other.first?.before ?? typedBefore
                     before = step.mine.lowerBound < limit ? between(typed: typedBefore, model: proposed, final: final, allowed: allowed)
@@ -167,6 +168,35 @@ public enum PhraseFix {
             if mark != "." || mine.words.count >= allowed.stopFrom { end = String(mark) + mine.end }
         }
         return result + end
+    }
+
+    /// Joined words as the owner spelled them, with no capital but the first: «В Место» is «Вместо».
+    private static func joined(_ words: [Word]) -> String {
+        let text = words.map(\.text).joined()
+        return text.prefix(1) + text.dropFirst().lowercased()
+    }
+
+    /// Figures stand as they were typed, with the signs between them («1-2», «8-800»), and a word written with a hyphen keeps it («из-за»). A hyphen that
+    /// belongs to no such word may go: «что-бы».
+    private static func keepsMarks(_ typed: String, _ new: String) -> Bool {
+        if (typed + new).contains(where: \.isNumber) { return named([typed]) == named([new]) }
+        return new.contains("-") || !isHyphenated(typed)
+    }
+
+    /// A sign of the owner's stands between the words: they are not one. A dash in a word written with a hyphen is none: «кто — то».
+    private static func isParted(_ typed: [Word]) -> Bool {
+        zip(typed, typed.dropFirst()).contains { left, right in
+            !right.before.allSatisfy(\.isWhitespace) &&
+                !(right.before.allSatisfy { $0.isWhitespace || "-–—".contains($0) } && TailRules.isHyphenated(left.text, right.text))
+        }
+    }
+
+    /// A word written with a hyphen taken apart: «кто-то» is not «кто то».
+    private static func isTorn(_ typed: [Word], _ new: [Word]) -> Bool { new.count > typed.count && typed.contains { isHyphenated($0.text) } }
+
+    private static func isHyphenated(_ word: String) -> Bool {
+        let parts = word.split(separator: "-").map(String.init)
+        return zip(parts, parts.dropFirst()).contains { TailRules.isHyphenated($0, $1) }
     }
 
     /// The signs before a word: the owner's stay; the model may add a comma while the phrase goes on, and end a sentence when it is finished.
@@ -198,6 +228,16 @@ public enum PhraseFix {
         guard let head = typed.first, head.isLowercase, let mine = text.first, mine.isUppercase else { return text }
         return text.prefix(1).lowercased() + text.dropFirst()
     }
+
+    /// Decision 61: a word that exists may be joined, split or hyphened («не верный»), never become another one. But «тся» and «ться» are taken for each other, and both
+    /// words exist (decision 76).
+    public static func isAnotherWord(_ old: String, _ new: String, knows: (String) -> Bool) -> Bool {
+        let letters = { (text: String) in text.filter(\.isLetter) }
+        guard letters(old) != letters(new), !isVerbEnding(old, new), !isVerbEnding(new, old) else { return false }
+        return old.split(whereSeparator: { " -".contains($0) }).allSatisfy { knows(String($0)) }
+    }
+
+    private static func isVerbEnding(_ a: String, _ b: String) -> Bool { a.hasSuffix("тся") && b == a.dropLast(3) + "ться" }
 
     /// A slip of the same word: how many letters may differ grows with its length. Never across alphabets, never in a number.
     static func isNear(_ a: String, _ b: String) -> Bool {

@@ -22,7 +22,7 @@ rm -rf "$contents/Resources"
 mkdir -p "$contents/MacOS" "$contents/Frameworks" "$contents/Resources/ru.lproj"
 install -m 644 Config/Info.plist "$contents/Info.plist"
 install -m 644 ThirdPartyNotices/KeyType-LICENSE.txt "$contents/Resources/KeyType-LICENSE.txt"
-install -m 644 ThirdPartyNotices/Pretype-LICENSE.txt "$contents/Resources/Pretype-LICENSE.txt"
+install -m 644 ThirdPartyNotices/llama.cpp-LICENSE.txt "$contents/Resources/llama.cpp-LICENSE.txt"
 install -m 644 Words/ru.bin "$contents/Resources/ru.bin"
 install -m 644 assets/KeyOn.png assets/KeyOff.png "$contents/Resources"
 install -m 644 assets/AppIcon.icns "$contents/Resources/AppIcon.icns"
@@ -33,14 +33,17 @@ ditto "$framework" "$contents/Frameworks/llama.framework"
 # rebuilds, so macOS keeps Accessibility and Input Monitoring; without it the signature is ad hoc (cdhash).
 signing="$HOME/.typetune-signing"
 keychain="$signing/typetune-signing.keychain-db"
+# The hardened runtime: a program started with DYLD_INSERT_LIBRARIES would run inside TypeTune, with its right to see the keys. A certificate of one's own has no team, by
+# which macOS would know llama.framework for ours: hence the entitlement.
+plutil -lint Config/TypeTune.entitlements
 if test -f "$keychain" && test -f "$signing/kc-pass"; then
-    security unlock-keychain -p "$(cat "$signing/kc-pass")" "$keychain"
-    codesign --force --sign "TypeTune Local Signing" --keychain "$keychain" --timestamp=none \
-        "$contents/Frameworks/llama.framework"
-    codesign --force --sign "TypeTune Local Signing" --keychain "$keychain" --timestamp=none "$app"
+    # On standard input: arguments of a command are seen by every program of this Mac.
+    printf 'unlock-keychain -p "%s" "%s"\n' "$(cat "$signing/kc-pass")" "$keychain" | security -i
+    set -- --sign "TypeTune Local Signing" --keychain "$keychain"
 else
-    codesign --force --sign - --timestamp=none "$contents/Frameworks/llama.framework"
-    codesign --force --sign - --timestamp=none "$app"
+    set -- --sign -
 fi
+codesign --force "$@" --options runtime --timestamp=none "$contents/Frameworks/llama.framework"
+codesign --force "$@" --options runtime --entitlements Config/TypeTune.entitlements --timestamp=none "$app"
 codesign --verify --deep --strict "$app"
 echo "Готово — $app"

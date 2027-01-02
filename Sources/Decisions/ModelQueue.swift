@@ -168,7 +168,9 @@ public struct ModelQueue: Sendable {
         current = nil
         cancelling = false
         var actions: [Action] = []
-        let replaced = queued.contains { $0.request.kind == slot.request.kind && slot.request.kind.newestWins }
+        let replaced = queued.contains {
+            $0.request.kind == slot.request.kind && (slot.request.kind.newestWins || slot.request.kind != .layout && $0.request.scope == slot.request.scope)
+        }
         if slot.withdrawn {
             actions.append(.drop(id, .withdrawn))
         } else if replaced {

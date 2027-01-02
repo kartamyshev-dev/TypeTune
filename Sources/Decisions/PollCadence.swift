@@ -45,9 +45,9 @@ public struct PollCadence: Sendable {
     /// In deep idle the tap assumes a secret field until the poll has looked again (review T9.2 №4).
     public static func secretAssumed(mode: Mode) -> Bool { mode == .deepIdle }
 
-    /// What the tap knows about a secret field. The real answer (a password-like field found by the poll) blocks continuation keys
-    /// and holds and also keeps the typed piece out of the history; the assumption of deep idle only blocks (review T9.2 Δ1: a message
-    /// typed after a pause is history unless the field is secret).
+    /// What the tap knows about a secret field. The real answer (a password-like field found by the poll) blocks holds
+    /// and also keeps the letters of the typed piece out of the recording; the assumption of deep idle only blocks (review T9.2 Δ1: a message
+    /// typed after a pause is recorded unless the field is secret).
     public struct SecretView: Sendable, Equatable {
         public var real = false
         public var assumed = false

@@ -6,6 +6,12 @@ import Inference
 
 struct Failure: Error { let name: String }
 
+func systemKnows(_ word: String) -> Bool {
+    guard let language = [LayoutSource.ru, .en].first(where: { BoundaryWord.script(word, $0) }) else { return false }
+    return NSSpellChecker.shared.checkSpelling(of: word, startingAt: 0, language: language.rawValue, wrap: false, inSpellDocumentWithTag: 0,
+                                               wordCount: nil).location == NSNotFound
+}
+
 /// Build 35, `WorkbenchChecks MODEL enter`: the typo step of a held Enter with the real model, the real word forms and the system's dictionary,
 /// in the order of `SystemMode.decideEnter`; no window, no keys. The time is what a message would wait.
 @MainActor
@@ -15,11 +21,6 @@ func exerciseEnter(_ file: URL) async throws {
     session.selectModel(file)
     _ = try await session.warmUp()
     guard let forms = WordForms(contentsOf: URL(fileURLWithPath: "Words/ru.bin")) else { throw Failure(name: "Words/ru.bin") }
-    func systemKnows(_ word: String) -> Bool {
-        guard let language = [LayoutSource.ru, .en].first(where: { BoundaryWord.script(word, $0) }) else { return false }
-        return NSSpellChecker.shared.checkSpelling(of: word, startingAt: 0, language: language.rawValue, wrap: false, inSpellDocumentWithTag: 0,
-                                                   wordCount: nil).location == NSNotFound
-    }
     var failed: [String] = []
     for (typed, wanted) in [
         ("Изучи проблему и преложи решение.", "Изучи проблему и предложи решение."),
@@ -303,9 +304,15 @@ func exercise(_ file: URL) async throws {
     print("Сценарии окна с моделью: \(checks)")
 }
 /// Decision 59: `WorkbenchChecks PHRASE_MODEL phrases SET.jsonl OUT.jsonl`: each phrase of the set ("typed") goes the app's way: word by
-/// word, a step of `PhraseFix` after every space, the end at Enter. OUT: {"id", "out", "steps", "enter"} with the times in ms.
+/// word, a step of `PhraseFix` after every space, the end at the owner's sign, which he types himself (decision 61): it is taken from "clean". A word that exists stays
+/// (`SystemMode.phraseKeeps`). OUT: {"id", "out", "enter"} with the time of the end in ms.
 func followPhrases(_ file: URL, set: String, out: String) throws {
     let model = try PhraseModel(url: file)
+    guard let forms = WordForms(contentsOf: URL(fileURLWithPath: "Words/ru.bin")) else { throw Failure(name: "Words/ru.bin") }
+    let allowed = PhraseFix.Allowed(marks: false)
+    func keeps(_ old: String, _ new: String) -> Bool {
+        PhraseFix.isAnotherWord(old, new) { forms.contains($0) || systemKnows($0) } || old.split(separator: " ").contains { forms.isOwn(String($0)) }
+    }
     var lines: [String] = [], steps: [Double] = [], ends: [Double] = []
     func ask(_ job: PhraseFix.Job) throws -> (String, Double) {
         let start = ContinuousClock.now
@@ -315,7 +322,7 @@ func followPhrases(_ file: URL, set: String, out: String) throws {
     _ = try model.complete(PhraseFix.prompt(text: "привет", begun: ""))
     for row in try String(contentsOfFile: set, encoding: .utf8).split(separator: "\n") {
         guard let item = try JSONSerialization.jsonObject(with: Data(row.utf8)) as? [String: Any], let id = item["id"] as? String,
-              let typed = item["typed"] as? String else { throw Failure(name: "row") }
+              let typed = item["typed"] as? String, let clean = item["clean"] as? String else { throw Failure(name: "row") }
         var line = "", settled = 0
         let words = typed.split(separator: " ")
         for (index, word) in words.enumerated() {
@@ -325,7 +332,7 @@ func followPhrases(_ file: URL, set: String, out: String) throws {
             guard let job = PhraseFix.job(line: line, settled: settled) else { continue }
             let (answer, ms) = try ask(job)
             steps.append(ms)
-            if let step = PhraseFix.apply(answer, to: job, allowed: .init()) {
+            if let step = PhraseFix.apply(answer, to: job, allowed: allowed, keeps: keeps) {
                 // As the app writes it: through the edit, not the new line itself.
                 if let found = PhraseFix.change(from: line, to: step.line) {
                     let tail = found.change.old + found.right + " "
@@ -337,8 +344,9 @@ func followPhrases(_ file: URL, set: String, out: String) throws {
         var enter = 0.0
         if let job = PhraseFix.job(line: line, settled: settled, final: true) {
             let (answer, ms) = try ask(job)
-            (enter, line) = (ms, PhraseFix.apply(answer, to: job, allowed: .init())?.line ?? line)
+            (enter, line) = (ms, PhraseFix.apply(answer, to: job, allowed: allowed, keeps: keeps)?.line ?? line)
         }
+        line += String(clean.reversed().prefix { PhraseEnd.signs.contains($0) }.reversed())
         ends.append(enter)
         lines.append(String(decoding: try JSONSerialization.data(withJSONObject: ["id": id, "out": line, "enter": enter]), as: UTF8.self))
     }
@@ -349,10 +357,46 @@ func followPhrases(_ file: URL, set: String, out: String) throws {
         print("\(name): \(sorted.count), p50 \(Int(sorted[sorted.count / 2])) p95 \(Int(sorted[sorted.count * 95 / 100])) max \(Int(sorted.last!)) мс")
     }
     report("Шаг за набором", steps)
-    report("Enter", ends)
+    report("Конец фразы", ends)
+}
+
+/// `WorkbenchChecks broken`, no model needed: a phrase model and a comma model of the right size and name that do not load. What does without them must take the work
+/// (`ModelHealth`), and a file found damaged is removed.
+@MainActor
+func exerciseBroken() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("TypeTuneChecks-broken-\(UUID().uuidString)")
+    let commas = root.appendingPathComponent("commas")
+    try FileManager.default.createDirectory(at: commas, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let store = ModelStore(root: root), file = store.url(for: ModelCatalog.phrase)
+    for (url, size) in [(file, UInt64(ModelCatalog.phrase.size)), (commas.appendingPathComponent("model.gguf"), 1024)] {
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        // Sparse: it takes no room on the disk.
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: size)
+        try handle.close()
+    }
+    let session = WorkbenchSession()
+    defer { session.shutdown() }
+    session.useStore(store, defaults: nil)
+    session.findModels(in: root.appendingPathComponent("none"))
+    func expect(_ value: Bool, _ name: String) throws { if !value { throw Failure(name: name) } }
+    try expect(session.phraseModel == file && session.phraseWorks && session.commaWorks && !session.phraseFailed, "both are found and trusted")
+    let answer = try? await session.phraseAnswer(PhraseFix.prompt(text: "привет", begun: ""))
+    try expect(answer == nil && !session.phraseWorks && session.phraseFailed, "a phrase model that does not load is left alone, and the panel is told")
+    let odds = await session.commaOdds(["думаю", "что"])
+    try expect(odds == nil && !session.commaWorks, "so is the comma model")
+    session.checkPhraseFile()
+    while session.isImporting { try await Task.sleep(for: .milliseconds(50)) }
+    try expect(!FileManager.default.fileExists(atPath: file.path) && session.phraseModel == nil && !session.phraseFailed, "a damaged file is removed, to be downloaded again")
+    print("Модель, которая не загружается: 4")
 }
 
 do {
+    if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "broken" {
+        try await exerciseBroken()
+        exit(0)
+    }
     if CommandLine.arguments.count == 5, CommandLine.arguments[2] == "phrases" {
         try followPhrases(URL(fileURLWithPath: CommandLine.arguments[1]), set: CommandLine.arguments[3], out: CommandLine.arguments[4])
         exit(0)

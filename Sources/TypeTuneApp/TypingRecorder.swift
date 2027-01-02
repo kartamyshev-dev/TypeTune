@@ -11,6 +11,8 @@ final class TypingRecorder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "dev.typetune.recording", qos: .utility)
     private let file: URL
     let until: Date
+    /// A sandbox asked for with no directory: nothing is written (`PersonalStorage`).
+    private static let nowhere = ProcessInfo.processInfo.environment["TYPETUNE_SANDBOX"]?.isEmpty == true
 
     static func location(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {
         let root = environment["TYPETUNE_SANDBOX"].map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -21,7 +23,7 @@ final class TypingRecorder: @unchecked Sendable {
     /// Nil: no recording was asked for, or its time is over; then an old file is deleted.
     init?(defaults: UserDefaults = .standard, now: Date = Date()) {
         file = Self.location()
-        guard let until = defaults.object(forKey: Self.key) as? Date else { return nil }
+        guard !Self.nowhere, let until = defaults.object(forKey: Self.key) as? Date else { return nil }
         self.until = until
         Self.expire(defaults: defaults, now: now)
         guard now < until else { return nil }
@@ -42,8 +44,8 @@ final class TypingRecorder: @unchecked Sendable {
         if let until = defaults.object(forKey: key) as? Date, now > until.addingTimeInterval(TypingRecord.kept) { delete() }
     }
 
-    static var exists: Bool { FileManager.default.fileExists(atPath: location().path) }
-    static func delete() { try? FileManager.default.removeItem(at: location().deletingLastPathComponent()) }
+    static var exists: Bool { !nowhere && FileManager.default.fileExists(atPath: location().path) }
+    static func delete() { if !nowhere { try? FileManager.default.removeItem(at: location().deletingLastPathComponent()) } }
 
     func add(_ event: TypingRecord.Event) {
         let now = Date()
@@ -59,7 +61,7 @@ final class TypingRecorder: @unchecked Sendable {
     /// The typed text was reset: the piece is over.
     func close(app: String?, end: String, text: String, secure: Bool) {
         guard let record = lock.withLock({ let record = $0; $0 = nil; return record }), let app, Date() < until,
-              app != Bundle.main.bundleIdentifier, HostFieldPolicy.canInspect(app) || HostFieldPolicy.isTerminal(app),
+              app != Bundle.main.bundleIdentifier, HostFieldPolicy.canInspect(app) || HostFieldPolicy.isTerminal(app), !BlindField.isRemote(app),
               !AppExclusions(stored: UserDefaults.standard.stringArray(forKey: AppExclusions.key)).contains(app) else { return }
         queue.async { [file] in
             let keeps = TypingRecord.keepsText(text, secure: secure, code: HostFieldPolicy.isTerminal(app) || HostFieldPolicy.isCodeHost(app), app: app)

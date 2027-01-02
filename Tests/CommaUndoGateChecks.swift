@@ -127,7 +127,7 @@ func checkCommaUndoGate() throws -> Int {
     func record(_ outputs: [Barrier.Output]) -> UInt32? {
         for output in outputs {
             switch output {
-            case .replay(let key, let id), .release(let key, let id):
+            case .replay(let key, let id), .retype(let key, let id), .release(let key, let id):
                 order.append(key.event)
                 return id
             default:

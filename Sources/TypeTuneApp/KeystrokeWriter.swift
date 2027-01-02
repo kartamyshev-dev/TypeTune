@@ -112,46 +112,34 @@ enum KeystrokeWriter {
     @discardableResult
     static func post(_ edit: KeystrokeEdit, generation: UInt32) -> Int {
         guard let source = CGEventSource(stateID: .privateState) else { return 0 }
+        // Everything is made first: a part of an edit must not be posted.
         var events: [CGEvent] = []
-        // Arrows carry the flags macOS gives them; nothing else carries any.
-        var arrows: Set<ObjectIdentifier> = []
-        func arrow(_ code: CGKeyCode) {
+        for press in edit.presses {
             for down in [true, false] {
-                if let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down) {
-                    events.append(event)
-                    arrows.insert(ObjectIdentifier(event))
+                let code = switch press { case .left: left; case .right: right; case .backspace: backspace; case .text: CGKeyCode(0) }
+                guard let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down) else { return 0 }
+                switch press {
+                case .text(let text):
+                    var units = Array(text.utf16)
+                    event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
+                    event.flags = []
+                // Arrows carry the flags macOS gives them; nothing else carries any.
+                case .left, .right: event.flags = [.maskSecondaryFn, .maskNumericPad]
+                case .backspace: event.flags = []
                 }
-            }
-        }
-        for _ in 0..<edit.skip { arrow(left) }
-        for _ in 0..<edit.deleteCount {
-            for down in [true, false] {
-                if let event = CGEvent(keyboardEventSource: source, virtualKey: backspace, keyDown: down) {
-                    events.append(event)
-                }
-            }
-        }
-        for fragment in edit.fragments {
-            var units = Array(fragment.utf16)
-            for down in [true, false] {
-                guard let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down) else { continue }
-                event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
                 events.append(event)
             }
         }
-        for _ in 0..<edit.skip { arrow(right) }
-        // Prepare everything first: a partial edit must not be posted.
-        guard events.count == edit.eventCount else { return 0 }
         for event in events {
-            event.flags = arrows.contains(ObjectIdentifier(event)) ? [.maskSecondaryFn, .maskNumericPad] : []
             event.setIntegerValueField(.eventSourceUserData, value: KeystrokeTag.own(generation).value)
             event.post(tap: .cgSessionEventTap)
         }
         return events.count
     }
 
-    /// A held key rebuilt from its key code, with the characters of the current layout.
-    static func replay(_ key: EditBarrier<CGEvent>.Key, id: UInt32, table: LayoutTable?) {
+    /// A held key rebuilt from its key code.
+    /// - character: what it types: by the current layout, or for the owner's sign by the one it was typed in.
+    static func replay(_ key: EditBarrier<CGEvent>.Key, id: UInt32, character: Character?) {
         let original = key.event
         guard key.kind != .flagsChanged, let source = CGEventSource(stateID: .privateState),
               let event = CGEvent(keyboardEventSource: source, virtualKey: key.code, keyDown: key.kind == .keyDown)
@@ -161,7 +149,7 @@ enum KeystrokeWriter {
             event.setIntegerValueField(field, value: original.getIntegerValueField(field))
         }
         // An explicit string does not depend on when the app learns about the new layout.
-        if let character = table?.character(code: key.code, modifiers: key.modifiers) {
+        if let character {
             var units = Array(String(character).utf16)
             event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
         }

@@ -1,8 +1,7 @@
 import Decisions
 import Foundation
 
-/// T5.1/T5.2: where history and the personal dictionary live (the owner's home, a sandbox, nowhere), the words of the
-/// personal dictionary, words of the current field, and the words history adds after 3 days. Files go only to a new
+/// T5.2: where the personal dictionary lives (the owner's home, a sandbox, nowhere), its words and the words of the current field. Files go only to a new
 /// directory in `FileManager.temporaryDirectory`. All assertions run; failures are listed.
 func checkPersonalDictionary() throws -> Int {
     var failed: [String] = []
@@ -16,13 +15,7 @@ func checkPersonalDictionary() throws -> Int {
     defer { try? fm.removeItem(at: root) }
     let home = URL(fileURLWithPath: "/Users/owner")
 
-    // Storage: the sandbox never reaches the owner's keychain or files.
-    check(PersonalStorage.history(environment: [:], home: home)
-        == .owner(file: home.appendingPathComponent("Library/Application Support/TypeTune/TypingHistory.sealed")),
-        "no sandbox: the owner's file and keychain")
-    check(PersonalStorage.history(environment: ["TYPETUNE_SANDBOX": "/tmp/box"], home: home)
-        == .sandbox(file: URL(fileURLWithPath: "/tmp/box/TypingHistory.sealed")), "a sandbox: its own file, key in memory")
-    check(PersonalStorage.history(environment: ["TYPETUNE_SANDBOX": ""], home: home) == .none, "an empty sandbox: none")
+    // Storage: the sandbox never reaches the owner's files.
     check(PersonalStorage.dictionary(environment: [:]) == .system, "no sandbox: the macOS dictionary")
     check(PersonalStorage.dictionary(environment: ["TYPETUNE_SANDBOX": "/tmp/box"])
         == .sandbox(file: URL(fileURLWithPath: "/tmp/box/PersonalDictionary.txt")), "a sandbox: a file in it")
@@ -73,17 +66,6 @@ func checkPersonalDictionary() throws -> Int {
     check(!field.contains("и"), "one-letter words are not kept")
     check(!FieldWords(typed: "").contains("мир"), "an empty field knows nothing")
 
-    // From history: 3 days and more, not known to the system, not learned yet.
-    let days = ["kubectl": 3, "привет": 9, "ghbdtn": 2, "новослов": 5, "12ab": 4, "я": 7, "слово": 3]
-    let learned = PersonalWordSelection.fromHistory(days: days, minimumDays: 3,
-                                                     systemKnows: { $0 == "привет" || $0 == "слово" },
-                                                     learned: { $0 == "новослов" })
-    check(learned == ["kubectl"], "3 days, unknown to the system, not yet learned: \(learned)")
-    check(PersonalWordSelection.fromHistory(days: ["abc": 3], minimumDays: 3, systemKnows: { _ in false },
-                                            learned: { _ in false }) == ["abc"], "three letters pass")
-    check(PersonalWordSelection.fromHistory(days: [:], minimumDays: 3, systemKnows: { _ in false },
-                                            learned: { _ in false }).isEmpty, "no words: nothing")
-
     // Review 1: a word is kept as typed only by the dictionary. A word that stood in the field before, left as typed by
     // a miss (first word after a click, a late reply), is corrected the next time.
     let kept = FilePersonalDictionary(url: root.appendingPathComponent("Kept.txt"))
@@ -97,25 +79,21 @@ func checkPersonalDictionary() throws -> Int {
     check(PersonalWordPolicy.learnedOnUndo(restored: false, original: "ghbdtn") == nil, "an undo that failed teaches nothing")
     check(PersonalWordPolicy.learnedOnUndo(restored: true, original: nil) == nil, "an undo of no word teaches nothing")
 
-    // Review 4: a word whose other layout is a word the system knows is a layout slip, not a new word.
-    let systemWords: (String) -> Bool = { $0 == "привет" }
-    check(!PersonalWordPolicy.learnsFromHistory("ghbdtn", translation: { $0 == "ghbdtn" ? "привет" : nil }, systemKnows: systemWords),
-          "ghbdtn typed on three days is a slip: not learned")
-    check(PersonalWordPolicy.learnsFromHistory("kubectl", translation: { _ in "лгиусеу" }, systemKnows: systemWords),
-          "a word whose translation is no word is learned")
-    check(PersonalWordPolicy.learnsFromHistory("kubectl", translation: { _ in nil }, systemKnows: systemWords),
-          "no translation: learned")
-
     // Build 34: one undo is not a verdict on the word for good («vyt» and «kjuby» were never «мне» and «логин» again). The second undo
     // of the same word teaches it, a word typed in the wrong layout never does.
-    let readings = ["vyt": "мне", "kjuby": "логин", "то": "nj", "her": "рук", "kubectl": "лгиусед"]
-    let real: Set<String> = ["мне", "логин", "то", "her", "рук"]
+    let readings = ["vyt": "мне", "kjuby": "логин", "то": "nj", "her": "рук", "kubectl": "лгиусед", "pyf": "зна", "pyf.": "знаю"]
+    let real: Set<String> = ["мне", "логин", "то", "her", "рук", "знаю"]
     let undoneFile = root.appendingPathComponent("UndoneWords.txt")
     func undo(_ word: String) -> Bool { UndoLessons(undone: FilePersonalDictionary(url: undoneFile, exact: true)).learns(word, translation: { readings[$0] }, systemKnows: real.contains) }
     check(!undo("vyt") && !undo("vyt") && !undo("vyt"), "a layout slip is never learned")
+    check(!undo("pyf.") && !undo("pyf."), "nor one whose last key is a letter of the other layout only («знаю»)")
     check(!undo("то") && undo("То"), "a real word is learned at the second undo, whatever its case, after a restart too")
     check(!undo("her") && undo("her"), "a real word whose other reading is a word too is learned")
     check(!undo("kubectl") && undo("kubectl,"), "a name is learned; the sign after it does not count")
+    // Decision 59: the undo of a phrase takes back all its fixes at once and says of none that the word is the owner's.
+    check(UndoLessons.word(of: PhraseFix.replaced(in: "превет как дила", by: "Привет, как дела")) == nil, "two slips of one phrase teach nothing")
+    check(UndoLessons.word(of: PhraseFix.replaced(in: "привет соннету", by: "Привет сонету")) == "соннету", "the only word of it is the owner's")
+    check(UndoLessons.word(of: PhraseFix.replaced(in: "на счет", by: "насчет")) == nil && UndoLessons.word(of: []) == nil, "two words made one, or none")
     // The system's spelling takes every learned word for a word (checked on macOS 27.3: `vyt` learned → known), so a slip is told only after it
     // is unlearned; a word that is no slip is put back.
     let systemWords34 = FilePersonalDictionary(url: root.appendingPathComponent("System34.txt"))
@@ -125,29 +103,6 @@ func checkPersonalDictionary() throws -> Int {
     UndoLessons.forgetSlips(of: earlier, translation: { readings[$0] }, systemKnows: { real.contains($0) || systemWords34.contains($0) })
     check(!earlier.contains("vyt") && !earlier.contains("kjuby"), "slips learned by earlier builds are forgotten at the start")
     check(earlier.contains("то") && earlier.contains("kubectl") && earlier.learnedWords == ["kubectl", "то"], "the owner's words stay: \(earlier.learnedWords)")
-
-    // Review 3: the system's spelling is asked a few words at a time; the cheap filters come first.
-    let queue = PersonalWordSelection.candidates(days: ["a1": 9, "bb": 3, "cc": 5, "dd": 2, "ee": 4, "ff": 3],
-                                                 minimumDays: 3)
-    check(queue == ["cc", "ee", "bb", "ff"], "days first, most days first; learned words are the learner's step: \(queue)")
-    var learner = WordLearner(queue: (1...80).map { "слово\($0)" }.map { String($0) }, limit: 50)
-    nonisolated(unsafe) var asked = 0
-    nonisolated(unsafe) var turns = 0
-    let first = learner.step(isOver: { turns += 1; return turns > 3 }) { _ in asked += 1; return .learned }
-    check(first == 3 && asked == 3 && learner.queue.count == 77, "a step stops when the budget is over: \(first)")
-    var total = first
-    var guardCount = 0
-    while !learner.isDone, guardCount < 100 {
-        guardCount += 1
-        total += learner.step(isOver: { false }) { _ in .learned }
-    }
-    check(total == 50 && learner.isDone, "at most 50 learned: \(total)")
-    var rejecting = WordLearner(queue: ["aa", "bb", "cc"], limit: 50)
-    check(rejecting.step(isOver: { false }) { $0 == "bb" ? .learned : $0 == "aa" ? .known : .rejected } == 1
-          && rejecting.isDone, "a refused word is passed over")
-    check(rejecting.rejected == ["cc"], "only a rejected word is remembered, not a known one: \(rejecting.rejected)")
-    let again = WordLearner(queue: ["aa", "cc", "dd"], limit: 50, rejected: rejecting.rejected)
-    check(again.queue == ["aa", "dd"], "a rejected word is not asked again: \(again.queue)")
 
     // Review 5: what TypeTune learned is listed and can be forgotten; words the owner had stay.
     let base = FilePersonalDictionary(url: root.appendingPathComponent("Base.txt"))
@@ -247,20 +202,6 @@ func checkPersonalDictionary() throws -> Int {
     for word in ["aa", "bb", "cc"] { many.learn(word) }
     check(many.clear() == ["aa", "bb", "cc"] && many.words.isEmpty, "clear empties the file at once and says what was in it")
     check(many.clear().isEmpty, "clearing an empty file writes nothing")
-
-    // Review 10: an unreadable history file is moved aside, once, not overwritten silently.
-    let directory = root.appendingPathComponent("Quarantine", isDirectory: true)
-    try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-    let sealedFile = SealedHistoryFile(url: directory.appendingPathComponent(SealedHistoryFile.fileName))
-    try Data("old1".utf8).write(to: sealedFile.url)
-    try sealedFile.quarantine()
-    check(!fm.fileExists(atPath: sealedFile.url.path) && fm.fileExists(atPath: sealedFile.url.path + ".bak"), "moved to .bak")
-    try Data("old2".utf8).write(to: sealedFile.url)
-    try sealedFile.quarantine()
-    check((try? Data(contentsOf: URL(fileURLWithPath: sealedFile.url.path + ".bak"))) == Data("old2".utf8), "one copy: the newer replaces")
-    try sealedFile.erase()
-    check(!fm.fileExists(atPath: sealedFile.url.path + ".bak"), "«Очистить историю» removes the copy too")
-    try sealedFile.quarantine()
 
     if !failed.isEmpty { throw PersonalDictionaryFailure(failed: failed) }
     return count

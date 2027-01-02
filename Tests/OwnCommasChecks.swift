@@ -52,6 +52,20 @@ func checkOwnCommas() throws -> Int {
     own = OwnCommas()
     _ = step(&own, "на счет денег думаю что ", ["думаю": 0.99])
     check(step(&own, "Насчет денег, думаю, что он ", ["денег": 0.01, "думаю": 0.01], moved: true) == "Насчет денег, думаю, что он ", "the places moved: nothing is taken back")
+    do {
+        // Review 2027-01-01 №7: a long line is read by its last 512 characters. The places go with the words: ours is still ours, the owner's comma at its old number stays.
+        var mine = OwnCommas()
+        let head = "альфа бета гамма дельта эпсилон " + String(repeating: "слово ", count: 62), ends = "ну если он успеет пусть например позвонит "
+        let whole = step(&mine, head + ends, ["успеет": 0.99])
+        check(whole == head + "ну если он успеет, пусть например позвонит ", "ours is put: \(whole.suffix(45))")
+        let cut = String(whole.dropFirst("альфа бе".count)).replacingOccurrences(of: "например", with: "например,")
+        check(step(&mine, cut, ["успеет": 0.5, "например": 0.1]) == cut, "the line has lost its front: the owner's comma stays")
+        check(step(&mine, cut, ["успеет": 0.01, "например": 0.01]) == cut.replacingOccurrences(of: "успеет,", with: "успеет"), "and ours is still taken back")
+        mine = OwnCommas()
+        _ = step(&mine, head + ends, ["успеет": 0.99])
+        let other = "совсем другой длинный текст тут " + String(repeating: "строка ", count: 60) + "ну если он успеет, пусть придет "
+        check(step(&mine, other, ["успеет": 0.01]) == other, "another text in its place: its comma is the owner's")
+    }
     // №2: a gap too far back is left.
     own = OwnCommas()
     let long = "думаю что " + String(repeating: "слово ", count: 40)
@@ -229,7 +243,7 @@ func checkOwnCommas() throws -> Int {
     let app = try String(contentsOfFile: "Sources/TypeTuneApp/SystemMode.swift", encoding: .utf8), panel = try String(contentsOfFile: "Sources/TypeTuneApp/Interface/Panel.swift", encoding: .utf8)
     check(app.contains("keyMarks = UserDefaults.standard.object(forKey: \"keyMarks.v1\") as? Bool ?? true"), "the dash and the colon have a switch, on")
     check(app.contains("odds: odds.filter { keyMarks || $0.key == .comma }"), "switched off, the commas alone are left")
-    check(app.contains("(allowed.dashes, allowed.marked) = (keyMarks && phraseAllowed.commas && session.commaModel != nil, ownCommas.isMarked(run: run))"), "the phrase model is told of the signs")
+    check(app.contains("(allowed.dashes, allowed.marked) = (keyMarks && phraseAllowed.commas && session.commaWorks, ownCommas.isMarked(run: run))"), "the phrase model is told of the signs")
     check(app.contains("terminal: front.map(HostFieldPolicy.isTerminal) ?? true"), "an app that is not known is as strict as a terminal")
     check(app.contains("if HostFieldPolicy.isCodeHost(bundle) { return \"code-host\" }"), "no phrase, so no sign, in a code editor")
     let rows = panel.components(separatedBy: "SettingSwitch(id: \"").dropFirst().map { $0.prefix { $0 != "\"" } }

@@ -311,12 +311,6 @@ private func run() throws {
             return ["ms": ms, "candidates": found]
         }
         return
-    case (4, "completion-base"): try CompletionEval.base(model: args[2], fixture: args[3]); return
-    case (4, "completion-raw"): try CompletionEval.raw(model: args[2], fixture: args[3], stop: 0); return
-    case (5, "completion-raw"): try CompletionEval.raw(model: args[2], fixture: args[3], stop: Double(args[4]) ?? 0); return
-    case (3, "completion-long"): try CompletionEval.longContext(model: args[2], stop: 0); return
-    case (4, "completion-long"): try CompletionEval.longContext(model: args[2], stop: Double(args[3]) ?? 0); return
-    case (_, "completion-score"): try CompletionEval.scoreFiles(args.dropFirst(2).filter { !$0.contains("=") }, args); return
     default: throw Failure.arguments
     }
     FileHandle.standardOutput.write(result + Data([10]))

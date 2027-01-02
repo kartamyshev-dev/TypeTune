@@ -66,7 +66,7 @@ func checkHostFields() {
     precondition(!permits(["AXProtectedContent": kCFBooleanTrue!]))
     precondition(!permits(failing: "AXProtectedContent"))
     // Decisions 34 and 54: a field with its list open (Google's search box while one types) is corrected as any other. Only our suggestion
-    // gives way to the list (`ContinuationAX.fieldHasList`).
+    // gives way to the list.
     precondition(permits(["AXExpanded": kCFBooleanTrue!]) && permits(["AXExpanded": kCFBooleanFalse!]) && permits(failing: "AXExpanded"))
     precondition(permits(["AXProtectedContent": kCFBooleanFalse!, "AXDescription": "Поиск" as CFString]))
     for key in ["AXTitle", "AXRoleDescription", "AXDescription", "AXPlaceholderValue"] {

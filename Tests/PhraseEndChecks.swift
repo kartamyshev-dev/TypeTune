@@ -24,6 +24,10 @@ func checkPhraseEnd() throws -> Int {
 
     check(!holds(".", "я открыл ghjdthz", code: 47), "the dot of the English layout may be «ю»")
 
+    // Review 2027-01-01 №3: a Russian line typed in the English layout as a whole is looked at too; its dot is «ю», and a command ends with no «?».
+    check(holds("?", "ghbdtn rfr ltkf") && holds("!", "ghbdtn rfr ltkf"), "a line of Latin words may be Russian")
+    check(!holds(".", "ghbdtn rfr ltkf") && !holds("?", "ghbdtn") && !holds("?", "ls -la 2"), "not with a dot, not one word, not after a number")
+
     // Why a sign is not held.
     func why(_ typed: String, code: UInt16 = 44) -> String? {
         PhraseEnd.skip(code: code, typed: typed, word: typed.split(separator: " ", omittingEmptySubsequences: false).last.map(String.init) ?? "")
@@ -58,19 +62,12 @@ func checkPhraseEnd() throws -> Int {
     check(KeystrokeEdit(deleteCount: 256, text: "а", layout: nil, limit: KeystrokeEdit.phraseLimit) != nil &&
           KeystrokeEdit(deleteCount: 257, text: "а", layout: nil, limit: KeystrokeEdit.phraseLimit) == nil, "one edit is as short as before")
 
-    // A suggestion taken: the line goes on with it (decision 63).
-    var offered = TypedWord()
-    offered.keyDown(code: 36, character: "\r", modifiers: [])
-    typed("закрой окно чт", into: &offered)
-    offered.accepted("обы не было сквозняков")
-    check(offered.history == "закрой окно чтобы не было сквозняков" && offered.text.isEmpty && offered.originIntact, "the line is not forgotten")
-    check(offered.last == "сквозняков", "a sign right after a suggestion ends the phrase")
-    check(PhraseEnd.holds(sign: ".", code: 44, modifiers: [], typed: offered.history, word: String(offered.last), allowed: true), "and is held")
-    typed(" спасибо", into: &offered)
-    check(offered.history + offered.text == "закрой окно чтобы не было сквозняков спасибо", "and goes on after it")
-    check(offered.last == "спасибо", "the word being typed")
-    typed(" ", into: &offered)
-    check(offered.last.isEmpty, "nothing after a space")
+    // The word before the caret: the one being typed, or none after a space.
+    var going = TypedWord()
+    typed("закрой окно спасибо", into: &going)
+    check(going.last == "спасибо", "the word being typed")
+    typed(" ", into: &going)
+    check(going.last.isEmpty, "nothing after a space")
 
     // ⌘Tab and back.
     let now = ContinuousClock.now

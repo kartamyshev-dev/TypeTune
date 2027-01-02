@@ -79,6 +79,40 @@ func checkDoubleShift() throws -> Int {
     check(DoubleShift.action(undoArmed: true, bundle: "com.google.android.studio") == .none &&
           DoubleShift.action(undoArmed: false, bundle: "com.google.android.studio") == .none, "not in Android Studio")
 
+    // Decision 74: only the last word changes, whatever an automatic edit wrote and however recent it is.
+    func taken(_ original: String, _ corrected: String, _ after: String) -> [String]? {
+        DoubleShift.takesBack(original: original, corrected: corrected, after: after).map { [$0.original, $0.corrected] }
+    }
+    check(taken("ghbdtn", "Привет", " ") == ["ghbdtn", "Привет"], "a word just corrected comes back exactly as typed")
+    check(taken("ghbdtn", "привет", " как дела") == nil, "words typed after the corrected one: it is not taken back with them")
+    check(taken("ghbdtn", "привет", " к") == nil, "nor once the next word is begun")
+    check(taken("ghbdtn", "привет", "  ") == nil, "nor after a second space")
+    check(taken("yt pyf.", "не знаю", " ") == ["pyf.", "знаю"], "two words corrected at once: the last one alone")
+    check(taken("привет rfr ltkf", "Привет, как дела", "?") == ["ltkf", "дела"], "a phrase corrected at its sign: the last word alone")
+    check(taken("ytecgttn", "не успеет", " ") == nil, "a word split by the edit: its last part is not what was typed")
+    check(taken("Москва это не gkj[j", "Москва — это неплохо", "!") == nil, "a dash added and two words joined: as many words, not the same ones")
+    check(taken("на счет ytgkj[j", "насчет не плохо", "!") == nil, "nor with the join before and the split at the end")
+
+    // Decision 74: no word before the caret, the layout alone.
+    let layoutAlone = KeystrokeEdit(deleteCount: 0, text: "", layout: "en")
+    check(LayoutCommand.edit(left: "", other: "en", convert: convert) == layoutAlone, "an empty line: the layout alone")
+    check(LayoutCommand.edit(left: "Привет  ", other: "en", convert: convert) == layoutAlone, "after two spaces: the layout alone")
+    check(LayoutCommand.edit(left: "Привет\n", other: "en", convert: convert) == layoutAlone, "a new line: the layout alone")
+    check(LayoutCommand.edit(left: "в 2026 ", other: "en", convert: convert) == layoutAlone, "a number is no word")
+    check(LayoutCommand.edit(left: "прivet", other: "en", convert: convert) == layoutAlone, "a word of both alphabets stays as it is")
+    check(LayoutCommand.edit(left: nil, other: "en", convert: convert) == layoutAlone, "the text is not known: nothing erased")
+    check(LayoutCommand.edit(left: "как ltkf ", other: "en", convert: convert) == KeystrokeEdit(deleteCount: 5, text: "дела ", layout: "ru"),
+          "a word there: the word and its layout, as before")
+    check(LayoutCommand.edit(left: "", other: nil, convert: convert) == nil, "no second layout: nothing")
+
+    // Chromium after Enter: the caret of the empty line is reported at the end of the line above.
+    check(!LayoutCommand.isAtCaret(left: "привет", right: "\n", typed: ""), "a new empty line: the word above is not at the caret")
+    check(!LayoutCommand.isAtCaret(left: "привет ", right: nil, typed: ""), "what follows was not read, nothing typed: not certain")
+    check(LayoutCommand.isAtCaret(left: "как привет", right: "\nмир", typed: "привет"), "typed right there before a break")
+    check(LayoutCommand.isAtCaret(left: "как привет ", right: "\nмир", typed: "как привет "), "and with its space")
+    check(LayoutCommand.isAtCaret(left: "привет", right: "", typed: "") && LayoutCommand.isAtCaret(left: "привет", right: " мир", typed: ""),
+          "no break after the caret: read as it is")
+
     // К2: with a selection, as in Punto: the selected text converted as a whole, typed over the selection without
     // Backspace (build 23 erased from the selection start: «Hello ghbdtn» became «HРуддщ »).
     check(LayoutCommand.edit(left: "Hello ", selected: "ghbdtn", selectionLength: 6, convert: convert) ==
@@ -109,6 +143,11 @@ func checkDoubleShift() throws -> Int {
     now = decided
     now.delivered()
     check(now != decided, "a key in between")
+    // Review 2027-01-01 №9: a field that has not shown the last key yet is not read for the word.
+    check(!LayoutCommand.shows("скажи ghbdt", typed: "скажи ghbdtn") && LayoutCommand.shows("скажи ghbdtn", typed: "скажи ghbdtn"), "the last letter is on its way")
+    check(!LayoutCommand.shows("ghbdtn", typed: "ghbdtn ") && LayoutCommand.shows("скажи ghbdtn ", typed: "ghbdtn "), "and the space after it")
+    check(LayoutCommand.shows("Ghbdtn ", typed: "ghbdtn "), "a capital of the app's own is no late key")
+    check(LayoutCommand.shows("что угодно", typed: ""), "nothing typed since a click: the field is the text")
     if !failed.isEmpty { throw DoubleShiftFailure(failed: failed) }
     return count
 }

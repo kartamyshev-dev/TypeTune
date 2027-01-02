@@ -106,6 +106,9 @@ private struct World {
             case .switchLayout(let id, let generation):
                 try ownPassed("switch")
                 switches.append((generation, switchSucceeds(), id))
+            case .retype(let key, let id):
+                try ownPassed("retype")
+                posted.append(.replay(id, key.event, typedAt[key.event]))
             case .replay(let key, let id):
                 try ownPassed("replay")
                 posted.append(.replay(id, key.event, character(key.code, key.modifiers)))
@@ -285,6 +288,51 @@ func checkEditBarrier() throws -> Int {
         guard condition else { throw BarrierFailure(rule: rule) }
         count += 1
     }
+    // An edit typed into a field, press by press, as `KeystrokeWriter.post` posts it.
+    func typed(_ edit: KeystrokeEdit?, into text: String) -> String? {
+        guard let edit else { return nil }
+        var left = Array(text), right: [Character] = []
+        for press in edit.presses {
+            switch press {
+            case .left: if let last = left.popLast() { right.insert(last, at: 0) }
+            case .right: if !right.isEmpty { left.append(right.removeFirst()) }
+            case .backspace: _ = left.popLast()
+            case .text(let text): left += Array(text)
+            }
+        }
+        return String(left + right)
+    }
+    try check(typed(KeystrokeEdit(deleteCount: 6, text: "привет", layout: "ru"), into: "скажи ghbdtn") == "скажи привет", "a word is replaced")
+    try check(typed(KeystrokeEdit(deleteCount: 6, text: "привет, как же у тебя дела сегодня", layout: nil, skip: 1), into: "ghbdtn.") == "привет, как же у тебя дела сегодня.", "before a sign, in fragments")
+    try check(KeystrokeEdit(deleteCount: 2, text: "да", layout: nil, skip: 1)?.presses == [.left, .backspace, .backspace, .text("да"), .right], "in this order")
+    // Review 2027-01-01 №6: the owner's sign goes out as he typed it, not by its key in the layout the edit has switched to: RussianWin has «.» where ABC has «/».
+    func afterSwitch(_ boundary: UInt16) -> [String] {
+        var barrier = EditBarrier<Int>(), generation: UInt32 = 0, id: UInt32?, told: [String] = []
+        let now = ContinuousClock.now
+        func key(_ code: UInt16) -> EditBarrier<Int>.Key { .init(event: 0, kind: .keyDown, code: code, modifiers: [], isRepeat: false) }
+        func take(_ outputs: [EditBarrier<Int>.Output]) {
+            id = nil
+            for output in outputs {
+                switch output {
+                case .decide(let asked): generation = asked
+                case .retype(let key, let held): told.append("typed \(key.code)"); id = held
+                case .replay(let key, let held): told.append("key \(key.code)"); id = held
+                case .release(let key, let held): told.append("as is \(key.code)"); id = held
+                default: break
+                }
+            }
+        }
+        let edit = KeystrokeEdit(deleteCount: 5, text: "hello", layout: "en")!
+        take(barrier.handle(.user(key(boundary)), at: now) { _ in true })
+        take(barrier.handle(.user(key(5)), at: now) { _ in false })
+        take(barrier.handle(.decision(generation, edit), at: now) { _ in false })
+        for _ in 0..<edit.eventCount { take(barrier.handle(.own(generation), at: now) { _ in false }) }
+        take(barrier.handle(.layout(generation, true), at: now) { _ in false })
+        if let id { take(barrier.handle(.replayed(id), at: now) { _ in false }) }
+        return told
+    }
+    try check(afterSwitch(44) == ["typed 44", "key 5"], "the sign as it was typed, the key after it by the new layout: \(afterSwitch(44))")
+    try check(afterSwitch(49) == ["key 49", "key 5"], "a space is a space in both")
     func down(_ code: UInt16, _ modifiers: KeyModifiers = [], repeat isRepeat: Bool = false) -> Action {
         Action(kind: .keyDown, code: code, modifiers: modifiers, isRepeat: isRepeat)
     }
@@ -522,7 +570,7 @@ func checkEditBarrier() throws -> Int {
         world.script += press(vbh)
         for _ in 0..<4 { try world.user() }
         try check(String(world.app) == "привет ми", "next keys reach the app in the new layout")
-        let undo = BoundaryWord.undo(original: "ghbdtn", corrected: "привет", boundary: " ", tail: "vb", layout: "en")!
+        let undo = KeystrokeEdit(deleteCount: 9, text: "ghbdtn vb", layout: "en")!
         try world.run(.command(undo))
         try check(world.edits == 2, "undo posted while idle")
         try world.drain(&random)
@@ -546,6 +594,26 @@ func checkEditBarrier() throws -> Int {
         try held.run(.command(KeystrokeEdit(deleteCount: 7, text: "ghbdtn ", layout: "en")!))
         try held.drain(&random)
         try check(String(held.app) == "ghbdtn " && !held.russianLayout, "undo once the modifiers are released")
+
+        // Decision 74: the layout alone. Nothing is erased or typed; a key typed meanwhile waits and is read in the new layout.
+        var alone = World(script: press(ghbdtn), hold: unbounded, step: unbounded, decide: layoutEdit)
+        try alone.drain(&random)
+        try check(String(alone.app) == "ghbdtn" && !alone.russianLayout, "typed before the layout command")
+        alone.script += press([5])
+        try alone.run(.command(KeystrokeEdit(deleteCount: 0, text: "", layout: "ru")!))
+        try alone.drain(&random)
+        try check(String(alone.app) == "ghbdtnп" && alone.russianLayout && alone.edits == 0 && alone.ends == [.edited],
+                  "the layout alone, the next key in it")
+        let layoutAlone = KeystrokeEdit(deleteCount: 0, text: "", layout: "ru")!
+        var stuck = World(script: press(ghbdtn + [5]), hold: unbounded, step: unbounded, decide: layoutEdit, switchSucceeds: { false })
+        for _ in 0..<(ghbdtn.count * 2) { try stuck.user() }
+        try stuck.run(.command(layoutAlone))
+        try stuck.drain(&random)
+        try check(String(stuck.app) == "ghbdtng" && stuck.ends == [.layoutFailed], "the layout did not switch: the next key as typed")
+        var pending = World(script: press(ghbdtn + [49]), hold: unbounded, step: unbounded, decide: layoutEdit)
+        for _ in 0..<(ghbdtn.count * 2 + 1) { try pending.user() }
+        try pending.run(.command(layoutAlone))
+        try check(pending.switches.isEmpty && !pending.barrier.isIdle, "not while a decision is pending")
     }
 
     // Randomized: strict oracle without deadlines.

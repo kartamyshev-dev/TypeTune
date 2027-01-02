@@ -67,6 +67,10 @@ func checkModelQueue() throws -> Int {
     _ = queue.submit(request(2, .typo, scope: "w"), now: 0)
     check(queue.submit(request(3, .typo, scope: "w"), now: 0.1) == [.drop(2, .superseded)], "same word: newest request wins")
     check(queue.waiting.map(\.id) == [3], "one left")
+    // Nor is the running one run again before the request that replaced it.
+    queue = ModelQueue()
+    _ = queue.submit(request(1, .typo, scope: "w"), now: 0)
+    check(queue.submit(request(2, .typo, scope: "w"), now: 0.1) == [.cancel(1)] && queue.yielded(1, now: 0.2) == [.drop(1, .superseded), .start(2)], "a running request for the same word is stale too")
 
     // A request that waited past its deadline is dropped and reported, never silently.
     queue = ModelQueue()

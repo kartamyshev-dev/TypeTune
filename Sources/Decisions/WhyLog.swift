@@ -4,7 +4,7 @@ import Foundation
 /// In memory only.
 public struct WhyLog: Sendable {
     /// `line`: what ended the typed line, for the recording alone. `mark`: a dash or a colon inside a phrase.
-    public enum Kind: String, Sendable, CaseIterable { case layout, comma, mark, typo, tail, question, continuation, phrase, line }
+    public enum Kind: String, Sendable, CaseIterable { case layout, comma, mark, typo, tail, question, phrase, line }
 
     public enum Outcome: Sendable, Equatable {
         case done
@@ -46,6 +46,9 @@ public struct WhyLog: Sendable {
         if entries.count > Self.limit { entries.removeLast(entries.count - Self.limit) }
     }
 
+    /// «2 раза», «5 раз», «12 раз».
+    public static func timesWord(_ count: Int) -> String { (2...4).contains(count % 10) && !(12...14).contains(count % 100) ? "раза" : "раз" }
+
     /// Something for the owner or for the log that is kept: not «nothing to correct».
     public static func isNews(_ outcome: Outcome) -> Bool {
         if case .refused(let code) = outcome { return !silent.contains(code) }
@@ -69,9 +72,7 @@ public struct WhyLog: Sendable {
     }
 
     /// Nothing to correct, already looked at, switched off by the owner, or a job a newer key replaced (at almost every word).
-    private static let silent: Set<String> = ["no-gap", "no-job", "decided", "retried", "off", "no-change", "no-candidates", "trigger",
-                                              "terminal-trigger", "nothing-to-show", "terminal-nothing", "cancelled", "typo-cancelled", "moved",
-                                              "moved-meanwhile", "key-meanwhile", "no-context", "other-text",
+    private static let silent: Set<String> = ["no-gap", "no-job", "decided", "retried", "off", "no-change", "no-candidates", "cancelled", "typo-cancelled", "other-text",
                                               // Decided at the next space or by the sign itself.
                                               "sign-dot", "sign-again", "lag", "next-space", "after-sign", "replaced",
                                               // What ended the line; the owner is told at its Enter (`lost-…`).
@@ -79,9 +80,6 @@ public struct WhyLog: Sendable {
                                               // The way back to it.
                                               "back", "back-key", "back-text", "back-place", "back-window", "back-silent", "back-pane", "back-unread", "back-again", "back-busy",
                                               // As typed on purpose.
-                                              // The diary of the suggestions: why none was shown, and how a shown one ended.
-                                              "low-confidence", "empty", "unsafe", "short-offer", "long-offer", "one-word",
-                                              "end-taken", "end-part", "end-typed", "end-other", "end-away", "end-esc", "end-hidden",
                                               "same-word", "short-list", "code-word", "older-words", "comma-doubt", "comma-removed", "no-model", "other-layout",
                                               "mark-doubt", "mark-removed", "mark-close", "mark-hyphen", "mark-latin", "mark-code"]
 
@@ -89,9 +87,7 @@ public struct WhyLog: Sendable {
         // Quiet ones.
         "no-gap": "места для запятой нет", "no-job": "проверять нечего", "decided": "уже проверено", "retried": "уже проверено дважды",
         "off": "выключено в настройках", "no-change": "исправлять нечего", "no-candidates": "исправлять нечего",
-        "trigger": "продолжать рано", "terminal-trigger": "продолжать рано", "nothing-to-show": "предложить нечего", "terminal-nothing": "предложить нечего",
-        "cancelled": "набор пошёл дальше", "typo-cancelled": "набор пошёл дальше", "moved": "набор пошёл дальше", "moved-meanwhile": "набор пошёл дальше",
-        "key-meanwhile": "набор пошёл дальше", "no-context": "текст рядом с курсором не читается", "other-text": "модель вернула другой текст",
+        "cancelled": "набор пошёл дальше", "typo-cancelled": "набор пошёл дальше", "other-text": "модель вернула другой текст",
         "sign-dot": "точка на клавише «ю»: решит пробел", "sign-again": "фраза уже закончена", "lag": "ждёт следующих слов", "next-space": "решит следующий пробел",
         "after-sign": "ответ пришёл после знака, правка догоняет", "replaced": "сменила более новая правка", "tab": "строка закончена клавишей Tab",
         "another-app": "другая программа", "another-window": "другое окно", "another-element": "другая часть окна", "another-field": "другое поле",
@@ -104,10 +100,6 @@ public struct WhyLog: Sendable {
         "mark-doubt": "модель не уверена", "mark-removed": "вы дважды убирали этот знак", "mark-close": "прежний знак почти так же вероятен",
         "mark-hyphen": "внутри слова с дефисом знак не ставится", "mark-latin": "рядом латиница или число", "mark-code": "рядом путь, адрес или код",
         "no-model": "нужная модель не установлена", "other-layout": "слово в другой раскладке, а «Раскладка» выключена",
-        "low-confidence": "модель не уверена", "empty": "модель ничего не предложила", "unsafe": "в подсказке число, адрес или код",
-        "short-offer": "подсказка короче трёх букв", "long-offer": "подсказка слишком длинная",
-        "end-taken": "подсказка взята", "end-part": "взята часть подсказки", "end-typed": "то же набрано руками", "end-other": "набрано другое",
-        "end-away": "подсказку оставили", "end-esc": "подсказка убрана клавишей Esc", "end-hidden": "подсказку убрала сама TypeTune",
         // The word or the sign was not held.
         "idle": "первое слово после паузы не проверялось", "first-look": "первое слово в новом окне не проверялось",
         "unknown-owner": "не удалось узнать, куда идут клавиши", "cut-word": "слово начато до смены окна", "no-pair": "для этой раскладки нет пары",
@@ -117,7 +109,7 @@ public struct WhyLog: Sendable {
         "enter": "Enter без знака, последние слова не проверялись",
         // The word or the phrase stayed as typed.
         "short-start": "короткое слово в начале строки", "signs-inside": "внутри слова есть знаки", "layout-changed": "раскладка уже сменилась",
-        "model-kept": "модель решила оставить как есть", "no-answer": "модель не ответила", "no-variants": "похожих слов не нашлось",
+        "model-kept": "модель решила оставить как есть", "no-answer": "модель не ответила", "model-down": "модель не работает, слова исправляются по одному", "no-variants": "похожих слов не нашлось",
         "other-words": "модель предложила другие слова", "latin-number": "рядом число или латиница", "known-word": "слово есть в словаре",
         "comma-far": "место запятой слишком далеко от курсора", "mark-far": "место слишком далеко от курсора", "first-word": "начала строки не видно, первое слово не меняется",
         "too-long": "правка слишком длинная",
@@ -142,10 +134,7 @@ public struct WhyLog: Sendable {
         "blind-start": "не видно начала слова", "field-text": "поле не показало набранный текст", "no-field": "поле не читается",
         "focus": "окно сменилось", "foreign": "клавиши забирает другое окно", "policy": "правки сейчас запрещены: пароль, пауза или нет доступа",
         "power": "энергосбережение или перегрев", "pause": "TypeTune на паузе", "excluded": "приложение в исключениях",
-        "code-host": "в редакторе кода запятых нет",
-        "one-word": "пока набрано одно слово", "field-has-list": "у поля свой список подсказок",
-        "no-geometry": "не видно место курсора", "terminal-geometry": "не видно место поля", "app-suggestion": "уступило подсказке приложения",
-        "secret-prompt": "похоже на запрос пароля", "inside-word": "курсор внутри слова"
+        "code-host": "в редакторе кода запятых нет"
     ]
 
     private static func text(_ kind: Kind, _ outcome: Outcome) -> String? {
@@ -156,7 +145,6 @@ public struct WhyLog: Sendable {
         case .typo: ("опечатка", "опечатка исправлена")
         case .tail: ("заглавная или знак", "заглавная или знак исправлены")
         case .question: ("вопросительный знак", "вопросительный знак поставлен")
-        case .continuation: ("продолжение", "продолжение показано")
         case .phrase: ("фраза", "фраза исправлена")
         case .line: ("строка", "строка закончена")
         }

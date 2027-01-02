@@ -169,8 +169,9 @@ extension ModelChoice {
     }
 
     /// Kept by the menu command that chooses a model, not by every `selectModel`: the checks and the driver call that.
-    public static func remember(_ url: URL, specs: [ModelSpec], in defaults: UserDefaults) {
-        if let spec = specs.first(where: { $0.fileName == url.lastPathComponent }) {
+    /// - known: the files of the catalog's models that are found by themselves at the next start. A file of the same name elsewhere is remembered by its path.
+    public static func remember(_ url: URL, specs: [ModelSpec], known: [URL], in defaults: UserDefaults) {
+        if known.contains(url), let spec = specs.first(where: { $0.fileName == url.lastPathComponent }) {
             defaults.set(spec.id, forKey: key)
             defaults.removeObject(forKey: fileKey)
         } else {

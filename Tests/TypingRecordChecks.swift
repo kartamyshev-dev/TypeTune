@@ -43,13 +43,13 @@ func checkTypingRecord() throws -> Int {
     check(!password.contains("\"H\"") && !password.contains("\"u\"") && !password.contains("\"2\"") && password.contains("\"д\""), "a password erased on the spot")
     check(!typed("зфыыцщкв⌫⌫⌫⌫⌫⌫⌫⌫да", "да").contains("\"ф\""), "nor one typed in the other layout")
     check(typed("првте⌫⌫⌫ивет", "привет").contains("\"в\""), "a slip corrected by hand stays: it is what the study is about")
-    // What comes from the main thread between two ⌫ (a suggestion that went out, an answer about the space before) does not end the run.
+    // What comes from the main thread between two ⌫ (an answer about the space before) does not end the run.
     func noted(_ keys: String, _ event: TypingRecord.Event) -> String {
         var record = TypingRecord(start: start)
         for key in keys { record.add(key == "⌫" ? .erase : key == "|" ? event : .key(key), at: start) }
         return record.line(app: "herdr", end: "line", text: "да вот ок", keepsText: true).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
-    for event in [TypingRecord.Event.note("continuation end-other", ms: 300), .hold(kind: "space", end: "keep", ms: 40, waiting: 1)] {
+    for event in [TypingRecord.Event.note("phrase late"), .hold(kind: "space", end: "keep", ms: 40, waiting: 1)] {
         for keys in ["да вот фывапр⌫⌫⌫|⌫⌫⌫|⌫ок", "да вот фыва⌫|⌫⌫⌫ок", "да вот фыва|⌫⌫||⌫⌫ок"] {
             let line = noted(keys, event)
             check(!line.contains("\"ф\"") && !line.contains("\"ы\"") && line.contains("\"д\"") && line.contains("\"к\""), "\(keys): the erased word is not written")
@@ -98,27 +98,11 @@ func checkTypingRecord() throws -> Int {
     late.add(.note("layout model-kept"), at: start.addingTimeInterval(40.1))
     late.add(.key("а"), at: start.addingTimeInterval(40.2))
     check(late.start == start.addingTimeInterval(40) && late.events.map(\.ms) == [0, 0, 100, 200], "the pause before the first key is not lost: \(late.events.map(\.ms))")
-    // The diary of the suggestions: a code and a number, as one more element at the end.
-    var diary = TypingRecord(start: start)
-    diary.add(.note("continuation end-other", ms: 980), at: start)
-    diary.add(.note("continuation low-confidence"), at: start)
-    let told = diary.line(app: "herdr", end: "line", text: "", keepsText: false).map { String(decoding: $0, as: UTF8.self) } ?? ""
-    check(told.contains(#"[0,"note","continuation end-other",980]"#) && told.contains(#"[0,"note","continuation low-confidence"]"#), "how long it stood, and no word of it")
-    // A question for every letter (build 52): the same refusal over and over is told once, a suggestion that was shown always.
-    var asked = TypingRecord(start: start)
-    let answers: [TypingRecord.Event] = [.note("continuation low-confidence"), .note("continuation low-confidence"), .note("continuation cancelled"), .note("continuation low-confidence"),
-                                         .note("continuation done"), .note("continuation end-other", ms: 90), .note("continuation done"), .note("continuation end-other", ms: 90), .note("continuation low-confidence")]
-    for answer in answers { asked.add(.key("а"), at: start); asked.add(answer, at: start) }
-    let notes = asked.events.map(\.event).filter { if case .note = $0 { true } else { false } }
-    check(notes == [answers[0]] + answers[2...], "one of two refusals alike, and every one that was shown: \(notes.count)")
-    asked.add(.note("phrase lag"), at: start)
-    asked.add(.note("phrase lag"), at: start)
-    check(asked.events.count == answers.count + notes.count + 2, "decisions about corrections are all kept")
-    // And they take no place of the keys: a long line is recorded as far as before.
+    let told = late.line(app: "herdr", end: "line", text: "", keepsText: false).map { String(decoding: $0, as: UTF8.self) } ?? ""
+    check(told.contains(#"[0,"note","phrase cancelled"]"#), "a decision is its code alone")
     var long = TypingRecord(start: start)
-    for n in 0..<9000 { long.add(.key("а"), at: start); long.add(.note(n % 2 == 0 ? "continuation cancelled" : "continuation low-confidence"), at: start) }
-    let keys = long.events.filter { $0.event == .key("а") }.count
-    check(keys == 8000 && long.events.count <= 16001, "8000 keys of a line, whatever was asked meanwhile: \(keys)")
+    for _ in 0..<9000 { long.add(.key("а"), at: start) }
+    check(long.events.count == 8000, "a line without an end is recorded so far and no farther: \(long.events.count)")
     // Which shortcut ended a line. A key with ⌘ or ⌃ types nothing, so that its code says no letter of the text; with ⌥ alone it types a character.
     func shortcut(_ code: UInt16, _ modifiers: KeyModifiers, secure: Bool = false) -> String {
         var record = TypingRecord(start: start)

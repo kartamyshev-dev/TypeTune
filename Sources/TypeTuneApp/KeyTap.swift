@@ -11,8 +11,8 @@ import os
 /// back through the tap's run loop. Logs carry reason codes, lengths and delays, never text.
 ///
 /// The caller enables edits and verifies the field for each decision.
-/// Double Shift (decision 48) goes to the main thread: for 10 s after an edit it undoes it unless a reset or
-/// another edit came first (see `startUndo`); otherwise the main thread converts the last word (`command`).
+/// Double Shift (decisions 48 and 74) goes to the main thread and changes the last word alone: for 10 s after an edit of that very word it
+/// undoes it (see `startUndo`); otherwise the main thread converts the last word, or without one switches the layout (`command`).
 ///
 /// G9 (`keyCommas.v1`): after a delivered space the main thread may write commas through `command`;
 /// ⌥Z right after such an edit undoes it (decision 49). Enter is held like a space, longer (decision 50).
@@ -94,17 +94,6 @@ final class KeyTap: @unchecked Sendable {
         var originKnown = false
     }
 
-    /// T5.1: a finished piece of typing for the history: the text typed since the last reset, where it was typed.
-    /// `secure`: Secure Input was on at some key of it. Never logged.
-    struct Fragment: Sendable {
-        let text: String
-        /// Bundle id of the frontmost app when the piece began (`setFrontApp`).
-        let app: String?
-        let secure: Bool
-        let reason: TypedWord.Reset
-        let date: Date
-    }
-
     /// `began` names the boundary of the armed edit, as in `Boundary.began`.
     enum UndoEvent: Sendable { case armed(switched: Bool, began: ContinuousClock.Instant), disarmed
         /// `original`: the word the undone edit had changed, as typed (T5.2 learns it).
@@ -129,10 +118,12 @@ final class KeyTap: @unchecked Sendable {
         let until: ContinuousClock.Instant
         let began: ContinuousClock.Instant
         var boundarySeen = false
-        /// Keys delivered after that boundary (Shift and Caps Lock kept), and what the app received from the
-        /// boundary on.
-        var keys: [(code: UInt16, modifiers: KeyModifiers)] = []
+        /// What the app received from that boundary on.
         var delivered = ""
+        /// The word double Shift gives back, while it is the last one.
+        var lastWord: (original: String, corrected: String)? {
+            DoubleShift.takesBack(original: original, corrected: corrected, after: delivered)
+        }
     }
 
     /// The id of a swallowed ⌥Z posted after all; the barrier's ids count up from 0.
@@ -151,6 +142,8 @@ final class KeyTap: @unchecked Sendable {
     /// The decision in flight and its edit, until its barrier ends.
     private var asked: (word: String, boundary: Character, table: LayoutTable?, began: ContinuousClock.Instant,
                         kind: BoundaryKind)?
+    /// The sign on its way to the app as the character it was typed as.
+    private var retyped: (id: UInt32, character: Character)?
     /// An edit was posted and its undo armed; the panel is announced when the barrier ends.
     private var announce = false
     private var undo: Undo?
@@ -194,7 +187,6 @@ final class KeyTap: @unchecked Sendable {
     /// A manual conversion of the last word is being written.
     private var commanding = false
     private var doubleShift = DoubleShift()
-    private var sideTap = SideTap()
     /// T3.1 (`earlySwitch.v1`): the early decision is on; the word has only plain letter keys so far (no Backspace, no
     /// auto-repeat); its early edit was written.
     private var early = false
@@ -263,8 +255,8 @@ final class KeyTap: @unchecked Sendable {
     /// Called on the main thread when a key or click comes from an unexpected process.
     var onForeign: (@MainActor () -> Void)?
     /// Called on the tap thread for each key down or click of the user's, apart from our own edits and replayed keys
-    /// (T2.3: the main thread's poll goes back to its typing period). `letter`: it types one, by the layout as it is now. Set before `start`.
-    var onUserKey: (@Sendable (_ letter: Bool) -> Void)?
+    /// (T2.3: the main thread's poll goes back to its typing period). Set before `start`.
+    var onUserKey: (@Sendable () -> Void)?
     /// Called on the main thread when an undo becomes available, is withdrawn or is written.
     var onUndo: (@MainActor (UndoEvent) -> Void)?
     /// Build 34: an edit decided at a space or Enter was written (nil), or why it was not, for «Почему не исправлено». `layout`: it switched one.
@@ -280,32 +272,12 @@ final class KeyTap: @unchecked Sendable {
     var onDoubleShift: DoubleShiftHandler?
     var onComma: CommaHandler?
     var onEarly: EarlyHandler?
-    /// T5.1: a finished piece of typing, on the main thread. Set before `start`.
-    var onFragment: (@MainActor (Fragment) -> Void)?
     /// T6.2: the same boundary, for typo fixes.
     var onTypo: CommaHandler?
     /// T6.2: asked again when a typo fix is written (pause, power, exclusions, code editor); a reason code, or nil. Any thread.
     var typoGate: (@Sendable (String) -> String?)?
     /// After ⌥Z undid our commas: their places, never again.
     var onCommaUndone: (@MainActor ([String]) -> Void)?
-    /// T8.2: the right ⌘ or ⌥ alone and Esc for a continuation on the screen, and the letters that shorten it. Set before `start`.
-    var continuation: ContinuationTapHook?
-    /// The generation of the events that write an accepted continuation: no barrier waits for it.
-    private static let continuationID = UInt32.max - 1
-    /// T8 (decision 54): the end of the typed line as the tap knows it, for a continuation in a
-    /// terminal, where nothing can be read from the field. Written on the tap thread after each key and each reset.
-    private let typedMirror = OSAllocatedUnfairLock(initialState: OfferFromKey.Typed())
-    var typedText: TypedTail { typedMirror.withLock { $0.tail } }
-    /// The same for a question asked by the key; nil while a key that went down has not come through (held, or this very moment).
-    var typedNow: OfferFromKey.Typed? {
-        let now = typedMirror.withLock { $0 }
-        return now.keys == heard.user ? now : nil
-    }
-    /// `offerFromKey.v1`: a key came through, or a correction of ours (`edited`) was written. Called on the tap thread, only while `tellsTyped`. Set before `start`.
-    var onTyped: (@Sendable (OfferFromKey.Typed, _ edited: Bool) -> Void)?
-    private var tellsTyped = false
-    private var underWay = KeysUnderWay()
-
     init(holdLimit: Duration = .milliseconds(250), returnLimit: Duration? = nil, decide: @escaping Decide) {
         barrier = Barrier(holdLimit: holdLimit, returnLimit: returnLimit)
         self.decide = decide
@@ -371,7 +343,6 @@ final class KeyTap: @unchecked Sendable {
                 }
             }
         }
-        continuation?.setShut(false)
         setFrontApp(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         appObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
@@ -399,7 +370,6 @@ final class KeyTap: @unchecked Sendable {
     ///   event: the keys held are those typed after it, and go out (`BarrierInterrupt.activated`).
     /// - by: what became another one, for the recording (a code of `WhyLog`).
     func fieldChanged(late: Bool = false, by cause: String = "another-field", moved why: String? = nil) {
-        continuation?.reset()
         perform { tap in
             tap.focusCause = cause
             tap.resetWord(.focus, late: late)
@@ -550,7 +520,6 @@ final class KeyTap: @unchecked Sendable {
     /// T5.1: the app the keys go to. Any thread.
     func setFrontApp(_ bundle: String?) {
         frontApp.withLock { $0 = bundle }
-        continuation?.setFront(bundle)
     }
 
     /// See `switchResets`. Any thread.
@@ -622,20 +591,15 @@ final class KeyTap: @unchecked Sendable {
             defer { state.real = value }
             return value && !state.real
         }
-        continuation?.setShut(secret.withLock { $0.blocks })
         if found { dropFragment() }
     }
-    func setSecretAssumed(_ value: Bool) {
-        secret.withLock { $0.assumed = value }
-        continuation?.setShut(secret.withLock { $0.blocks })
-    }
+    func setSecretAssumed(_ value: Bool) { secret.withLock { $0.assumed = value } }
     /// A password window has the keys. Told at every look and when one comes to the front; the keys typed before it was known are forgotten too.
     func setPasswordWindow(_ value: Bool) {
         let opened = secret.withLock { state in
             defer { state.window = value }
             return value && !state.window
         }
-        continuation?.setShut(secret.withLock { $0.blocks })
         if opened { dropFragment(recorded: false) }
     }
 
@@ -644,8 +608,6 @@ final class KeyTap: @unchecked Sendable {
 
     /// The main thread's verdict on the focused field: holding a space there may lead to an edit. `why`: if not (a code of `WhyLog`).
     func setHoldAllowed(_ allowed: Bool, why: String = "") { perform { ($0.holdAllowed, $0.holdWhy) = (allowed, why) } }
-
-    func setTellsTyped(_ value: Bool) { perform { $0.tellsTyped = value } }
 
     /// G9: commas while typing (`keyCommas.v1`).
     func setCommas(_ enabled: Bool) {
@@ -800,7 +762,7 @@ final class KeyTap: @unchecked Sendable {
             tap.endCommaUndo(.stopped)
             tap.stopping = Set(outputs.compactMap {
                 switch $0 {
-                case .release(_, let id), .replay(_, let id): id
+                case .release(_, let id), .replay(_, let id), .retype(_, let id): id
                 default: nil
                 }
             })
@@ -861,7 +823,7 @@ final class KeyTap: @unchecked Sendable {
                 $0.keys &+= 1
                 if user { $0.user &+= 1 }
             }
-            if user { lastUserKey.withLock { $0 = .now }; onUserKey?(typesLetter(event)) }
+            if user { lastUserKey.withLock { $0 = .now }; onUserKey?() }
         }
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
@@ -873,7 +835,6 @@ final class KeyTap: @unchecked Sendable {
             if let port { CGEvent.tapEnable(tap: port, enable: true) }
             // Keys may have passed without us: the word is unknown, the barrier stops deciding.
             resetWord(.tap)
-            continuation?.reset(.hidden)
             run(.interrupt(.tap))
             return true
         case _ where Self.mouseEvents.contains(type):
@@ -889,7 +850,7 @@ final class KeyTap: @unchecked Sendable {
             return true
         case .replay(let id):
             // A held key reaches the app now: count it once, as the user's input.
-            if type == .keyDown { underWay.came(); feed(event) }
+            if type == .keyDown { feed(event, as: retyped?.id == id ? retyped?.character : nil) }
             stopping.remove(id)
             run(.replayed(id))
             return true
@@ -902,27 +863,12 @@ final class KeyTap: @unchecked Sendable {
                               code: UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode)),
                               modifiers: Self.modifiers(event.flags),
                               isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0, arrived: .now)
-        // Decision 63: written once the release of the key has gone on, as our comma undo is.
-        if kind == .keyDown { sideTap.interrupt() }
-        else if kind == .flagsChanged, let side = sideTap.flags(code: key.code, modifiers: key.modifiers, offer: continuation.flatMap { $0.current.visible ? $0.current.remaining : nil }, at: .now) {
-            let until = ContinuousClock.now + .milliseconds(300)
-            perform { $0.takeContinuation(all: side == .option, until: until) }
-        }
-        // T8.2: before everything else, so that Esc of a suggestion on the screen never reaches the barrier.
-        if continuationKey(type, event, key) {
-            doubleShift.interrupt()
-            return false
-        }
         // Before the barrier and `feed`: as a shortcut it would reset the typed text the undo needs.
         if !commaKey(key) {
-            // It may be given back behind the held keys, or go out after all.
-            if kind == .keyDown { underWay.pressed(passed: false, idle: false) }
             doubleShift.interrupt()
             return false
         }
-        let idle = barrier.isIdle
         let passed = run(.user(key)).contains { if case .pass = $0 { true } else { false } }
-        if kind == .keyDown { underWay.pressed(passed: passed, idle: idle) }
         // T3.1: an auto-repeated key is not a word typed by hand; the early decision leaves it to the space.
         if key.isRepeat { earlyClean = false }
         // Our comma undo goes out once Option is released: Backspace under Option erases a word.
@@ -937,7 +883,8 @@ final class KeyTap: @unchecked Sendable {
             doubleShift.interrupt()
         } else if kind == .flagsChanged, doubleShift.flags(shift: key.modifiers.contains(.shift),
                                                            others: key.modifiers.intersection(.shortcut), at: .now) {
-            let armed = undo.map { ContinuousClock.now < $0.until } ?? false
+            // The boundary of an edit just written may still be on its way: `startUndo` looks again.
+            let armed = undo.map { ContinuousClock.now < $0.until && ($0.delivered.isEmpty || $0.lastWord != nil) } ?? false
             let typed = word.history + word.text
             let requested = stamp
             DispatchQueue.main.async { [weak self] in
@@ -945,55 +892,6 @@ final class KeyTap: @unchecked Sendable {
             }
         }
         return passed
-    }
-
-    /// Only while the barrier is idle and no ⌥Z waits: otherwise the text would come out of order, and the suggestion is gone instead.
-    private func mayTouchContinuation(_ continuation: ContinuationTapHook) -> Bool {
-        guard barrier.isIdle, swallowedZ == nil, commaUndoPending == nil,
-              // Decision 54: a field that looks like a secret one takes no continuation key either.
-              !secret.withLock({ $0.blocks }) else {
-            continuation.reset(.hidden)
-            return false
-        }
-        return true
-    }
-
-    /// T8.2: a key while a continuation is on the screen. true: the key is ours and does not go on.
-    private func continuationKey(_ type: CGEventType, _ event: CGEvent, _ key: Barrier.Key) -> Bool {
-        guard let continuation else { return false }
-        let code = Int(key.code)
-        if type == .keyUp { return continuation.release(code: code) == .consume }
-        guard type == .keyDown, mayTouchContinuation(continuation) else { return false }
-        let characters = character(key.code, key.modifiers).map(String.init) ?? ""
-        return continuation.press(code: code, characters: characters, flags: ContinuationTapHook.flags(event.flags), isRepeat: key.isRepeat) == .consume
-    }
-
-    /// Decision 63: the right ⌘ or ⌥ pressed alone. The text is posted here, before the next key is looked at, and the typed line goes on with it.
-    private func takeContinuation(all: Bool, until: ContinuousClock.Instant) {
-        guard let continuation, continuation.current.visible else { return }
-        // The session may still show ⌘ down right after its release has passed this tap, as with our ⌥Z; and a space that is the suggestion's own may be held for a correction: again in
-        // 20 ms, the suggestion stays meanwhile.
-        guard barrier.isIdle, KeystrokeWriter.canPost else {
-            if ContinuousClock.now < until { later(.milliseconds(20)) { $0.takeContinuation(all: all, until: until) } }
-            return
-        }
-        guard mayTouchContinuation(continuation) else { return }
-        continuation.take(all: all) { text in
-            guard editsAllowed,
-                  let edit = KeystrokeEdit(deleteCount: 0, text: text, layout: nil),
-                  KeystrokeWriter.post(edit, generation: Self.continuationID) == edit.eventCount else { return false }
-            stamp.edited()
-            ownEdits.record(count: stamp.edits, start: word.dropped + (word.history + word.text).count)
-            word.accepted(text)
-            mirror(word.history)
-            disarm()
-            endCommaUndo(.edited)
-            recorder?.add(.edit(erased: 0, text: text))
-            counters.edits += 1
-            counters.unicodeUnits += text.utf16.count
-            log.info("continuation written units=\(text.utf16.count, privacy: .public)")
-            return true
-        }
     }
 
     /// While the barrier holds, mouse events queue behind the held keys and go out after them, so a click
@@ -1007,12 +905,10 @@ final class KeyTap: @unchecked Sendable {
             return true
         }
         if down {
-            continuation?.reset()
-            onUserKey?(false)
+            onUserKey?()
             checkSender(event)
             leftLine.touch(app: frontApp.withLock { $0 })
             doubleShift.interrupt()
-            sideTap.interrupt()
             // В4: a click while a ⌥Z is checked drops it: nothing sent, nothing undone.
             swallowedZ?.click()
             commaUndoPending = nil
@@ -1027,22 +923,14 @@ final class KeyTap: @unchecked Sendable {
         return run(.user(key)).contains { if case .pass = $0 { true } else { false } }
     }
 
-    /// Erases the alternate, the boundary and the keys typed after it, retypes them as they read in the
-    /// original layout and switches back. The main thread first checks a readable field still ends with
-    /// what we wrote; a key delivered meanwhile cancels the undo.
+    /// Erases the last word of the edit and its boundary, retypes them as they were typed and switches back. The main
+    /// thread first checks a readable field still ends with what we wrote; a key delivered meanwhile cancels the undo.
     private func startUndo() {
-        guard let undo, ContinuousClock.now < undo.until, editsAllowed, !IsSecureEventInputEnabled(),
-              barrier.isIdle, let verifyUndo else { return disarm() }
-        var tail = ""
-        for key in undo.keys {
-            guard let character = undo.table.character(code: key.code, modifiers: key.modifiers) else {
-                return disarm()
-            }
-            tail.append(character)
-        }
-        guard let edit = BoundaryWord.undo(original: undo.original, corrected: undo.corrected, boundary: undo.boundary,
-                                           tail: tail, layout: undo.table.id) else { return disarm() }
-        let expected = undo.corrected + undo.delivered
+        guard let undo, let last = undo.lastWord, ContinuousClock.now < undo.until, editsAllowed, !IsSecureEventInputEnabled(),
+              barrier.isIdle, let verifyUndo,
+              let edit = BoundaryWord.undo(original: last.original, corrected: last.corrected, boundary: undo.boundary,
+                                           layout: undo.table.id) else { return disarm() }
+        let expected = last.corrected + undo.delivered
         let requested = stamp
         DispatchQueue.main.async { [self] in
             MainActor.assumeIsolated {
@@ -1050,16 +938,16 @@ final class KeyTap: @unchecked Sendable {
                     self.perform { tap in
                         guard verified, tap.stamp == requested, tap.undo != nil, tap.barrier.isIdle, tap.editsAllowed,
                               KeystrokeWriter.canPost else { return tap.disarm() }
-                        tap.writeUndo(edit)
+                        tap.writeUndo(edit, of: last.original)
                     }
                 }
             }
         }
     }
 
-    private func writeUndo(_ edit: KeystrokeEdit) {
-        undoingWord = undo?.original
-        if let undoingWord { undoneWords.add(undoingWord) }
+    private func writeUndo(_ edit: KeystrokeEdit, of original: String) {
+        undoingWord = original
+        undoneWords.add(original)
         undo = nil
         undoing = true
         let started = run(.command(edit)).contains { if case .edit = $0 { true } else { false } }
@@ -1091,11 +979,18 @@ final class KeyTap: @unchecked Sendable {
                 // Keys are still held ahead of it: the ⌥Z goes behind them and ahead of this key, in order.
                 log.info("comma undo end=key")
                 swallowedZ = nil
+                var posted = false
                 for event in events {
                     // Out of the tap's callback: an event the barrier passes is posted again, not returned.
                     if run(.user(event)).contains(where: { if case .pass = $0 { true } else { false } }) {
                         KeystrokeWriter.release(event, id: Self.swallowedID)
+                        posted = true
                     }
+                }
+                // Nothing is held any more: this key too goes by the queue of posted events, or it would come before them.
+                if posted {
+                    KeystrokeWriter.release(key, id: Self.swallowedID)
+                    return false
                 }
             case .post(let events):
                 // A key during the check: no undo; the ⌥Z goes out before it, in order. Not into a field we no longer
@@ -1459,8 +1354,6 @@ final class KeyTap: @unchecked Sendable {
     /// Posts our commas: as a command, or as the decision of the hold that confirmed them.
     private func writeComma(_ edit: KeystrokeEdit, indices: [Int], replace: (index: Int, count: Int, text: String)?,
                             places: [CommaPlace], generation: UInt32?) -> Bool {
-        if replace != nil, undo != nil { log.info("layout undo cleared why=\(TypoFix.skipLabel(pair: places.first?.fix?.pair ?? ""), privacy: .public)") }
-        disarm()
         commanding = true
         commaInsert = replace == nil ? indices : nil
         typoReplace = replace
@@ -1469,6 +1362,8 @@ final class KeyTap: @unchecked Sendable {
         commaInsert = nil
         typoReplace = nil
         if posted {
+            if replace != nil, undo != nil { log.info("layout undo cleared why=\(TypoFix.skipLabel(pair: places.first?.fix?.pair ?? ""), privacy: .public)") }
+            disarm()
             // A fix that takes the ⌥Z of a comma still in its own window (the hold of `TypoFix.commaHold` ended): its undo teaches nothing
             // (merge review 32 №1). The double undo (the comma's ⌥Z back after the fix is taken back) is not done.
             let displacing = replace != nil && !TailRules.isTail(pair: places.first?.fix?.pair ?? "") &&
@@ -1513,10 +1408,7 @@ final class KeyTap: @unchecked Sendable {
         notify(.disarmed)
     }
 
-    /// Called from `ContinuationTapHook.press` (`insert`) under the hook's lock: nothing reached from here may call
-    /// `continuation?.reset()` or any other method of the hook that takes that lock (review №14).
     private func resetWord(_ reason: TypedWord.Reset, late: Bool = false) {
-        defer { if continuation != nil { mirror("") } }
         let typed = word.history + word.text
         let app = fragmentApp ?? frontApp.withLock { $0 }
         lineStarts.ended(app: app, typed: !typed.isEmpty, reason: reason, terminal: app.map(HostFieldPolicy.isTerminal) ?? false)
@@ -1528,7 +1420,7 @@ final class KeyTap: @unchecked Sendable {
             leftLine.leave(app: app, word: word, run: Int(stamp.resets), secret: fragmentSecure || IsSecureEventInputEnabled() || secret.withLock({ $0.marksHistory }), at: .now)
             expireLeftLine()
         }
-        emitFragment(typed, reason)
+        endFragment()
         word.reset(reason, late: late)
         // Another window noticed late too: `beginLine` does nothing if a word was being typed then.
         if lineStarts.begins(in: frontApp.withLock { $0 }, window: late) { word.beginLine() }
@@ -1554,21 +1446,8 @@ final class KeyTap: @unchecked Sendable {
         endCommaUndo(.reset(reason))
     }
 
-    /// T5.1: hands a piece of typing to the main thread. Only the copy of at most 256 characters and a flag read here;
-    /// the checks, the scrubbing and the disk are elsewhere. Resets that leave the text doubtful (`length`, `secure`,
-    /// `tap`, `source`) hand over nothing.
-    private func emitFragment(_ text: String, _ reason: TypedWord.Reset) {
-        defer { fragmentApp = nil; fragmentSecure = false; fragmentDropped = false }
-        guard !fragmentDropped else { return }
-        switch reason {
-        case .length, .secure, .tap, .source: return
-        default: break
-        }
-        guard let onFragment, text.count >= TypingHistory.minimumLength else { return }
-        let fragment = Fragment(text: String(text.suffix(256)), app: fragmentApp, secure: fragmentSecure || IsSecureEventInputEnabled(),
-                                reason: reason, date: Date())
-        DispatchQueue.main.async { MainActor.assumeIsolated { onFragment(fragment) } }
-    }
+    /// The piece of typing is over: the next key begins another (`feed`).
+    private func endFragment() { (fragmentApp, fragmentSecure, fragmentDropped) = (nil, false, false) }
 
     private func notify(_ event: UndoEvent) {
         DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.onUndo?(event) } }
@@ -1606,27 +1485,11 @@ final class KeyTap: @unchecked Sendable {
         }
     }
 
-    private func typesLetter(_ event: CGEvent) -> Bool {
-        let code = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode)), modifiers = Self.modifiers(event.flags)
-        guard let character = character(code, modifiers), character.isLetter else { return false }
-        return TypedWord.kind(code: code, character: character, modifiers: modifiers) == .typed
-    }
-
-    /// - edited: by a correction; the key it was held for is still to come.
-    private func mirror(_ typed: String, edited: Bool = false) {
-        let tail = TypedTail(typed, run: stamp.resets), keys = edited ? nil : heard.user - underWay.count
-        typedMirror.withLock { $0 = .init(tail, keys: keys ?? $0.keys) }
-    }
-
-    private func tellTyped(edited: Bool = false) {
-        if tellsTyped { onTyped?(typedMirror.withLock { $0 }, edited) }
-    }
-
-    private func feed(_ event: CGEvent) {
-        defer { if continuation != nil { mirror(word.history + word.text); tellTyped() } }
+    /// - sign: what the key stands for, if not what the layout makes of it (`Barrier.Output.retype`).
+    private func feed(_ event: CGEvent, as sign: Character? = nil) {
         let code = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
         let modifiers = Self.modifiers(event.flags)
-        let typed = character(code, modifiers)
+        let typed = sign ?? character(code, modifiers)
         stamp.delivered()
         // T5.1: a piece of typing begins at its first key; `keyDown` clears the text at a reset, so it is read first.
         if word.history.isEmpty && word.keys.isEmpty {
@@ -1683,7 +1546,7 @@ final class KeyTap: @unchecked Sendable {
         if outcome == .erased { earlyClean = false }
         if case .reset(let reason) = outcome, let finished {
             forgotten(finished, reason)
-            emitFragment(finished, reason)
+            endFragment()
         }
         if outcome == .typed || outcome == .boundary, IsSecureEventInputEnabled() || secret.withLock({ $0.marksHistory }) { fragmentSecure = true }
         askEarly(outcome)
@@ -1723,18 +1586,16 @@ final class KeyTap: @unchecked Sendable {
             undo.boundarySeen = true
         case .typed, .boundary:
             guard undo.boundarySeen, typed != nil else { return disarm() }
-            undo.keys.append((code, modifiers.intersection([.shift, .capsLock])))
         case .erased:
             // The buffer had a key of the current word, which is the last key here.
-            guard undo.boundarySeen, !undo.keys.isEmpty, !undo.delivered.isEmpty else { return disarm() }
-            undo.keys.removeLast()
+            guard undo.boundarySeen, undo.delivered.count > 1 else { return disarm() }
             undo.delivered.removeLast()
             self.undo = undo
             return
         }
         undo.delivered.append(typed ?? " ")
-        // Bounded by what one keystroke edit may erase.
-        guard undo.corrected.count + undo.delivered.count <= TypedWord.limit else { return disarm() }
+        // Kept for a Backspace back to the word, not for longer than a word.
+        guard undo.delivered.count <= TypedWord.limit else { return disarm() }
         self.undo = undo
     }
 
@@ -1821,8 +1682,6 @@ final class KeyTap: @unchecked Sendable {
                 if started == nil { started = (.now, "command", nil) }
                 let posted = KeystrokeWriter.post(edit, generation: generation)
                 recorder?.add(.edit(erased: edit.deleteCount, text: edit.text))
-                // T8.2: the text a suggestion was made for has changed under it.
-                continuation?.reset(.hidden)
                 stamp.edited()
                 ownEdits.record(count: stamp.edits, start: word.dropped + (word.history + word.text).count - edit.deleteCount)
                 // Our later edit at the end moves our commas; one that reaches them ends their undo.
@@ -1860,7 +1719,7 @@ final class KeyTap: @unchecked Sendable {
                     word.replaceEnd(edit.deleteCount, with: edit.text)
                     if word.history.isEmpty, !edit.text.isEmpty { miss(.phrase, "lost-edit", words: []) }
                     // T6.3: a capital folded into this layout edit has its own ⌥Z (it takes the place of an open comma undo,
-                    // which the owner no longer sees at the caret); the double Shift gives all of it back as typed.
+                    // which the owner no longer sees at the caret); the double Shift gives its last word back as typed.
                     if let fold = pendingFold, fold.text == edit.text {
                         endCommaUndo(.replaced)
                         armCommaUndo(CommaUndo(folded: fold.old, new: fold.new, pair: fold.pair, edit: edit, at: .now))
@@ -1868,12 +1727,13 @@ final class KeyTap: @unchecked Sendable {
                     }
                 }
                 pendingFold = nil
-                if tellsTyped { mirror(word.history + word.text, edited: true); tellTyped(edited: true) }
                 counters.edits += 1
                 counters.backspaces += edit.deleteCount
                 counters.unicodeUnits += edit.text.utf16.count
                 log.info("edit erase=\(edit.deleteCount, privacy: .public) insert=\(edit.text.count, privacy: .public) events=\(posted, privacy: .public)")
             case .switchLayout(let id, let generation):
+                // Double Shift with no word: the layout alone, no edit before it.
+                if started == nil { started = (.now, "layout", nil) }
                 switching.withLock { $0 = generation }
                 DispatchQueue.main.async { [weak self, switching] in
                     // A barrier that ended meanwhile (reset, interrupt, stop) must not switch the layout.
@@ -1893,7 +1753,12 @@ final class KeyTap: @unchecked Sendable {
                 }
             case .replay(let key, let id):
                 counters.replays += 1
-                KeystrokeWriter.replay(key, id: id, table: table)
+                KeystrokeWriter.replay(key, id: id, character: table?.character(code: key.code, modifiers: key.modifiers))
+            case .retype(let key, let id):
+                counters.replays += 1
+                // `asked.boundary`: the sign as it read when the decision was asked for.
+                retyped = asked.map { (id, $0.boundary) }
+                KeystrokeWriter.replay(key, id: id, character: asked?.boundary)
             case .release(let key, let id):
                 counters.releases += 1
                 KeystrokeWriter.release(key, id: id)

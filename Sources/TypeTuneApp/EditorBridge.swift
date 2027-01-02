@@ -63,6 +63,7 @@ private extension AXUIElement {
     fileprivate var labelPermits: Bool {
         guard let raw = attribute("AXTitleUIElement"), CFGetTypeID(raw) == AXUIElementGetTypeID() else { return true }
         let label = raw as! AXUIElement
+        AXUIElementSetMessagingTimeout(label, 0.06)
         for key in [kAXTitleAttribute, kAXValueAttribute, kAXDescriptionAttribute] {
             if let text = label.attribute(key) as? String, HostFieldPolicy.sensitiveLabel(text) { return false }
         }

@@ -26,11 +26,7 @@ final class WorkbenchModel: @unchecked Sendable {
     /// Lines of a typo batch in one decode while the queue is on (see `typoScores`).
     private static let typoRows = 8
 
-    /// Only continuations are asked of it (`LocalModel.held`).
-    private let keepsPrompt: Bool
-
-    init(keepsPrompt: Bool = false) {
-        self.keepsPrompt = keepsPrompt
+    init() {
         let queue = DispatchQueue(label: "dev.typetune.workbench.model", qos: .userInitiated)
         self.queue = queue
         arbiter = ModelArbiter { entry in queue.async(execute: entry.run) }
@@ -50,16 +46,6 @@ final class WorkbenchModel: @unchecked Sendable {
         try await withModel(url, kind: automatic ? .continuation : .layout) { model, check in
             let ranking = try model.rank(input, checkCancellation: check)
             return automatic ? ranking?.suggested : ranking?.preview
-        }
-    }
-
-    /// T8.3: a phrase with the probability of each word, for `CompletionGate`.
-    func phrase(model url: URL, prompt: String, trigger: CompletionTrigger, maxWords: Int,
-                stopBelow: Double) async throws -> ([GeneratedWord], Double) {
-        // T8.3: a phrase is a suggestion, the last rank (T6.3).
-        try await withModel(url, kind: .continuation) { model, check in
-            try model.phrase(prompt: prompt, trigger: trigger, maxWords: maxWords, stopBelow: stopBelow,
-                             checkCancellation: check)
         }
     }
 
@@ -115,13 +101,21 @@ final class WorkbenchModel: @unchecked Sendable {
             let start = DispatchTime.now()
             if loaded?.url != url {
                 loaded = nil
-                loaded = (url, try LocalModel(url: url, keepsPrompt: keepsPrompt))
+                loaded = (url, try LocalModel(url: url))
             }
             guard let model = loaded?.model else { throw InferenceError.load }
-            let prediction = try predict(model, entry.check)
+            let prediction = try letGo { try predict(model, entry.check) }
             // A finished answer is kept even if a more important request asked to stop meanwhile (review Д3-2).
             try entry.checkTask()
             return (prediction, Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6)
+        }
+    }
+
+    /// As in `PhraseEngine.letGo`: a context whose computation failed is not used again.
+    private func letGo<Value>(_ compute: () throws -> Value) throws -> Value {
+        do { return try compute() } catch InferenceError.evaluation {
+            loaded = nil
+            throw InferenceError.evaluation
         }
     }
 
@@ -149,10 +143,10 @@ final class WorkbenchModel: @unchecked Sendable {
                         let start = DispatchTime.now()
                         if loaded?.url != url {
                             loaded = nil
-                            loaded = (url, try LocalModel(url: url, keepsPrompt: keepsPrompt))
+                            loaded = (url, try LocalModel(url: url))
                         }
                         guard let model = loaded?.model else { throw InferenceError.load }
-                        let prediction = try predict(model, cancellation.check)
+                        let prediction = try letGo { try predict(model, cancellation.check) }
                         try cancellation.check()
                         return (prediction, Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6)
                     })

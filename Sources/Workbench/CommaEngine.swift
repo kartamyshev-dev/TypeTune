@@ -18,7 +18,11 @@ final class CommaEngine: @unchecked Sendable {
                         loaded = (folder, try CommaModel(folder: folder))
                     }
                     guard let model = loaded?.model else { throw InferenceError.load }
-                    return try model.odds(words)
+                    do { return try model.odds(words) } catch InferenceError.evaluation {
+                        // As in `PhraseEngine.letGo`.
+                        loaded = nil
+                        throw InferenceError.evaluation
+                    }
                 })
             }
         }

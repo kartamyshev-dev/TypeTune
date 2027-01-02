@@ -20,45 +20,6 @@ public struct Prediction: Encodable, Sendable {
     public let delta: Double
 }
 
-/// Byte fragments can end halfway through a UTF-8 scalar. Only expose a word
-/// after a confirmed boundary, never an unfinished tail at the token limit.
-package struct CompletionWord {
-    private let input: Continuation
-    private var pending = [UInt8]()
-    private var atStart = true
-    package private(set) var result: String?
-
-    package init(input: Continuation) { self.input = input }
-
-    package mutating func finish() {
-        guard let word = String(bytes: pending, encoding: .utf8), input.permits(word: word) else { return }
-        result = word
-    }
-
-    /// Returns true when the decoder should stop.
-    package mutating func append(_ bytes: [UInt8]) -> Bool {
-        for byte in bytes {
-            if atStart {
-                guard byte == 32 else { return true }
-                atStart = false
-            } else if " \r\n.,!?;:".utf8.contains(byte) {
-                finish()
-                return true
-            } else {
-                guard pending.count < 48 else { return true }
-                pending.append(byte)
-            }
-        }
-        // Cotabby LlamaRuntimeCore.swift:400-414 (0a7bf97f): stop on an
-        // irreversible verdict from the accumulated output. A valid partial
-        // word must still wait for a boundary. A split scalar needs more bytes.
-        if !pending.isEmpty, let prefix = String(bytes: pending, encoding: .utf8) {
-            return !input.permits(word: prefix)
-        }
-        return false
-    }
-}
-
 /// Owned by one serial caller. Context and KV state never cross requests.
 public final class LocalModel {
     private static let backend: Void = {
@@ -75,15 +36,8 @@ public final class LocalModel {
     package let model: OpaquePointer
     package let context: OpaquePointer
     package let vocab: OpaquePointer
-    /// Bytes of every token, filled on first use by token healing (PhraseGeneration.swift).
-    package var pieces: [[UInt8]] = []
 
-    /// Continuations: the tokens the memory still holds from the request before. The conversation at the head of a prompt is read once, not at every pause.
-    package var held: [llama_token] = []
-    package let keepsPrompt: Bool
-
-    public init(url: URL, keepsPrompt: Bool = false) throws {
-        self.keepsPrompt = keepsPrompt
+    public init(url: URL) throws {
         guard url.isFileURL, url.pathExtension.lowercased() == "gguf",
               (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
         else { throw InferenceError.load }
@@ -97,8 +51,6 @@ public final class LocalModel {
         params.kv_unified = true
         params.n_batch = params.n_ctx
         params.n_ubatch = UInt32(Self.microbatch)
-        // A sliding window kept whole can be cut back to the common beginning.
-        params.swa_full = params.swa_full || keepsPrompt
         guard let vocab = llama_model_get_vocab(model),
               let ctx = llama_init_from_model(model, params) else {
             llama_model_free(model)
@@ -273,109 +225,6 @@ public final class LocalModel {
             next = try live.indices.map { try pick(Int32($0), greedy: live[$0] == 0) }
         }
         return bytes.map { String(decoding: $0, as: UTF8.self) }
-    }
-
-    /// Decode one whole word. The caller owns the space between it and the context.
-    public func continuation(_ context: String, checkCancellation: () throws -> Void) throws -> String? {
-        try generate(context, branching: false, checkCancellation: checkCancellation).first
-    }
-
-    /// The greedy completion stays first. If it is invalid, no branch may replace it.
-    public func continuationCandidates(_ context: String, checkCancellation: () throws -> Void) throws -> [String] {
-        try generate(context, branching: true, checkCancellation: checkCancellation)
-    }
-
-    // Adapted from KeyType ConstrainedGeneration.swift:70-137, revision
-    // 21df2cc1f5271d3712d567e3c2491ac09174caf3. Split only at the root and
-    // advance the surviving sequences in one batch per step.
-    // Copyright (c) 2026 Xi Nai Lai. MIT, see ThirdPartyNotices/KeyType-LICENSE.txt.
-    private func generate(_ context: String, branching: Bool,
-                          checkCancellation: () throws -> Void) throws -> [String] {
-        try checkCancellation()
-        guard context.utf16.count <= 192 else { return [] }
-        let line = context.last == " " ? context : context + " "
-        guard let input = Continuation(context: line, source: .ru) ?? Continuation(context: line, source: .en)
-        else { return [] }
-
-        let limit = 12
-        let prompt = try tokenize("\n" + input.context.dropLast())
-        guard prompt.count + limit <= Self.capacity else { return [] }
-        let ctx = self.context
-        let memory = llama_get_memory(ctx)
-        llama_memory_clear(memory, false)
-        defer { llama_memory_clear(memory, true) }
-        guard let batch = llama_batch_ext_init(ctx) else { throw InferenceError.evaluation }
-        defer { llama_batch_ext_free(batch) }
-
-        func add(_ id: llama_token, to sequence: Int, at index: Int, output: Bool) throws {
-            var position = Int32(index)
-            let slot = llama_batch_ext_add_token(batch, Int32(sequence), id)
-            guard slot >= 0, llama_batch_ext_set_pos(batch, slot, &position),
-                  llama_batch_ext_set_output_logits(batch, slot, output) else { throw InferenceError.evaluation }
-        }
-        let count = Int(llama_vocab_n_tokens(vocab))
-        guard count > 0 else { throw InferenceError.evaluation }
-        func decode() throws {
-            try checkCancellation()
-            guard llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) == 0 else { throw InferenceError.evaluation }
-            try checkCancellation()
-        }
-        func sample(_ row: Int32) throws -> llama_token {
-            guard let logits = llama_get_logits_ith(ctx, row),
-                  let id = TokenSampler.greedy(logits: UnsafeBufferPointer(start: logits, count: count))
-            else { throw InferenceError.evaluation }
-            return id
-        }
-        for (i, id) in prompt.enumerated() {
-            try add(id, to: 0, at: i, output: i == prompt.count - 1)
-        }
-        try decode()
-        let first = try sample(-1)
-        guard !llama_vocab_is_eog(vocab, first), !llama_vocab_is_control(vocab, first),
-              let firstBytes = rawBytes(for: first), firstBytes.first == 32 else { return [] }
-        var roots = [first]
-        if branching, prompt.count + 2 * limit <= Self.capacity, let logits = llama_get_logits_ith(ctx, -1) {
-            let ranked = TokenSampler.rank(logits: UnsafeBufferPointer(start: logits, count: count)) { id in
-                !llama_vocab_is_control(vocab, id) && !llama_vocab_is_eog(vocab, id) && rawBytes(for: id)?.first == 32
-            }
-            for token in ranked where token != first {
-                if let original = String(bytes: firstBytes, encoding: .utf8), let bytes = rawBytes(for: token),
-                   String(bytes: bytes, encoding: .utf8)?.lowercased() == original.lowercased() { continue }
-                llama_memory_seq_cp(memory, 0, Int32(roots.count), -1, -1)
-                roots.append(token)
-                break
-            }
-        }
-
-        var words = Array(repeating: CompletionWord(input: input), count: roots.count)
-        var live = Array(roots.indices)
-        var next = roots
-        for depth in 0..<limit {
-            try checkCancellation()
-            llama_batch_ext_clear(batch)
-            var remaining = [Int]()
-            for (branch, id) in zip(live, next) {
-                if llama_vocab_is_eog(vocab, id) {
-                    words[branch].finish()
-                } else if !llama_vocab_is_control(vocab, id), let bytes = rawBytes(for: id),
-                          !words[branch].append(bytes), depth + 1 < limit {
-                    try add(id, to: branch, at: prompt.count + depth, output: true)
-                    remaining.append(branch)
-                    continue
-                }
-                if branch == 0 && words[0].result == nil { return [] }
-            }
-            guard !remaining.isEmpty else { break }
-            try decode()
-            live = remaining
-            next = try live.indices.map { try sample(Int32($0)) }
-        }
-        try checkCancellation()
-        guard let main = words[0].result else { return [] }
-        guard words.count == 2, let other = words[1].result, other.lowercased() != main.lowercased() else {
-            return [main]
-        }
-        return [main, other]
     }
 
     // KeyType LlamaTokenizer.swift, 21df2cc1. Bounded for single-word generation.

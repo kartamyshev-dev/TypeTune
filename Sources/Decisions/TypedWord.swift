@@ -219,21 +219,10 @@ public struct TypedWord: Sendable {
         remember(text)
     }
 
-    /// The word that stands before the caret: the one being typed, or the end of a suggestion just taken. Empty after a space.
+    /// The word that stands before the caret: the one being typed, or what the history ends with. Empty after a space.
     public var last: Substring {
         guard keys.isEmpty else { return text[...] }
         return history[(history.lastIndex(where: \.isWhitespace).map(history.index(after:)) ?? history.startIndex)...]
-    }
-
-    /// Decision 63: the owner took a suggestion: its text stands after what he typed, as if he had typed it. Before, it made the whole line forgotten, and the rest of the
-    /// message was not corrected where the text cannot be read.
-    public mutating func accepted(_ text: String) {
-        if partial { cut = true }
-        let typed = self.text + text
-        keys = []
-        partial = false
-        startsAfterBoundary = text.last?.isWhitespace == true
-        remember(typed)
     }
 
     /// Characters dropped from the front of `history` at its limit: a place in the typed text keeps its position.

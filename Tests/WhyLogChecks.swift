@@ -24,18 +24,18 @@ func checkWhyLog() throws -> Int {
     log.add(.comma, .refused("excluded"), app: "Herdr", at: start + 3.5)
     check(log.entries.count == 3 && log.entries.first?.text == "запятая: приложение в исключениях" && log.entries.first?.times == 2,
           "a repeat among other lines moves up, it does not fill the list")
-    for silent in ["no-gap", "no-job", "decided", "retried", "off", "no-change", "cancelled", "typo-cancelled", "key-meanwhile"] {
+    check([1, 2, 4, 5, 11, 12, 14, 21, 22, 112].map(WhyLog.timesWord) == ["раз", "раза", "раза", "раз", "раз", "раз", "раз", "раз", "раза", "раз"], "the word after the count")
+    for silent in ["no-gap", "no-job", "decided", "retried", "off", "no-change", "cancelled", "typo-cancelled"] {
         log.add(.comma, .refused(silent), app: "Herdr", at: start + 4)
     }
     check(log.entries.count == 3 && !WhyLog.isNews(.refused("no-job")) && WhyLog.isNews(.done), "nothing to correct is no news")
-    check(!WhyLog.isNews(.refused("one-word")), "at every letter of a first word: no news either")
-    log.add(.continuation, .refused("some-new-code"), app: "Herdr", at: start + 5)
-    check(log.entries.first?.text == "продолжение: some-new-code", "an unknown code is shown as it is, not hidden")
+    log.add(.phrase, .refused("some-new-code"), app: "Herdr", at: start + 5)
+    check(log.entries.first?.text == "фраза: some-new-code", "an unknown code is shown as it is, not hidden")
     for second in 0..<300 { log.add(.comma, .done, app: "App \(second)", at: start + 10 + Double(second)) }
     check(log.entries.count == WhyLog.limit, "bounded")
     // Every code the app writes has words, the quiet ones too: read from the source, so that a new code cannot be forgotten.
-    let app = ["KeyTap.swift", "SystemMode.swift", "BoundaryDecision.swift", "Continuation/ContinuationController.swift", "Continuation/ContinuationRules.swift"].map { "Sources/TypeTuneApp/" + $0 }
-    let rules = ["BoundaryWord.swift", "PhraseEnd.swift", "PhraseFix.swift", "OwnCommas.swift", "Completion/CompletionGate.swift"].map { "Sources/Decisions/" + $0 }
+    let app = ["KeyTap.swift", "SystemMode.swift", "BoundaryDecision.swift"].map { "Sources/TypeTuneApp/" + $0 }
+    let rules = ["BoundaryWord.swift", "PhraseEnd.swift", "PhraseFix.swift", "OwnCommas.swift"].map { "Sources/Decisions/" + $0 }
     var codes = Set<String>()
     for file in app + rules {
         let source = try String(contentsOfFile: file, encoding: .utf8)

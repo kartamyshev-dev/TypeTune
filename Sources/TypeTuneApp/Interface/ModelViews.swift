@@ -23,8 +23,12 @@ struct ModelSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Правка фразы: \(phrase.id)")
                 Text(session.phraseModel == nil ? "Не установлена. Без неё слова исправляются по одному."
+                     : session.phraseFailed ? "Не работает. Слова исправляются по одному, раз в полминуты TypeTune пробует снова."
                                                 : "Установлена. Исправляет фразу, пока вы печатаете, а последние слова — когда вы поставите точку, «?» или «!».")
                     .font(Look.small).foregroundStyle(Look.soft).fixedSize(horizontal: false, vertical: true)
+                if session.phraseFailed {
+                    Button("Проверить файл") { session.checkPhraseFile() }.buttonStyle(ChipStyle()).disabled(session.isImporting).padding(.top, 5)
+                }
                 if session.phraseModel == nil, !isDownloading {
                     Button("Загрузить (3,1 ГБ)") { session.download(phrase) }.buttonStyle(ChipStyle()).disabled(session.store == nil).padding(.top, 5)
                 }
@@ -32,7 +36,10 @@ struct ModelSection: View {
             ForEach(ModelCatalog.all + [phrase], id: \.id) { spec in
                 switch session.downloads[spec.id] {
                 case .running(let received, let total):
-                    ProgressView("Загружается \(spec.id)", value: Double(received), total: Double(max(total, 1)))
+                    HStack {
+                        ProgressView("Загружается \(spec.id)", value: Double(received), total: Double(max(total, 1)))
+                        Button("Отменить") { session.cancelDownload(spec) }.buttonStyle(ChipStyle()).accessibilityLabel("Отменить загрузку \(spec.id)")
+                    }
                 case .verifying: Text("\(spec.id): проверяется файл")
                 case .failed(let message): Text(message).foregroundStyle(Look.warning)
                 case nil: EmptyView()

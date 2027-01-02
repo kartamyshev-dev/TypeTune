@@ -24,8 +24,14 @@ public struct KeystrokeEdit: Sendable, Equatable {
     public let layout: String?
     public let fragments: [String]
     public let skip: Int
-    /// keyDown and keyUp for every arrow, Backspace and fragment.
-    public var eventCount: Int { 2 * (deleteCount + fragments.count + 2 * skip) }
+    /// One key pressed and released.
+    public enum Press: Sendable, Equatable { case left, backspace, text(String), right }
+    /// The edit as it is typed: over what stands at the caret, the old text away, the new one, and back.
+    public var presses: [Press] {
+        Array(repeating: .left, count: skip) + Array(repeating: .backspace, count: deleteCount) + fragments.map(Press.text) + Array(repeating: .right, count: skip)
+    }
+    /// keyDown and keyUp for every press.
+    public var eventCount: Int { 2 * presses.count }
 
     /// A phrase is corrected from its first changed word to the caret (`PhraseFix`): the most one edit may erase, however long the line is.
     public static let phraseLimit = 256
@@ -165,6 +171,8 @@ public struct EditBarrier<Event> {
         case switchLayout(String, UInt32)
         /// Post the held key again, built from its key code in the current layout.
         case replay(Key, UInt32)
+        /// Post the held sign as the character it was when the decision was asked for it: the edit has switched the layout, where its key may be another sign.
+        case retype(Key, UInt32)
         /// Post the held key as it was typed.
         case release(Key, UInt32)
         case end(BarrierEnd)
@@ -282,9 +290,11 @@ public struct EditBarrier<Event> {
             deadline = now + stepLimit
             return outputs + [.edit(edit, generation)]
         case .command(let edit):
-            guard isIdle, physical.isDisjoint(with: .shortcut), edit.eventCount > 0 else { return outputs }
+            guard isIdle, physical.isDisjoint(with: .shortcut) else { return outputs }
             switched = false
             generation &+= 1
+            // Decision 74: the layout alone has nothing to post; the keys typed meanwhile wait for it.
+            guard edit.eventCount > 0 else { return outputs + written(edit, now: now, decides: decides) }
             phase = .editing(edit.eventCount, edit, interrupted: false)
             deadline = now + stepLimit
             return outputs + [.edit(edit, generation)]
@@ -430,11 +440,13 @@ public struct EditBarrier<Event> {
             return wait(now, head.key)
         }
         queue.removeFirst()
+        // The owner's sign (decision 61), not a space, which is one in every layout.
+        let sign = head.decided && head.key.code != 49
         head.decided = true
         if Self.leaves(head.key) { lastLeave = now }
         phase = .flushing(head)
         deadline = now + stepLimit
-        return [post(head)]
+        return [sign && head.epoch != epoch ? .retype(head.key, head.id) : post(head)]
     }
 
     private func post(_ held: Held) -> Output {

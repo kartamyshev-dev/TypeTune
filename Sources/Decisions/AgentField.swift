@@ -20,14 +20,19 @@ public struct AgentField: Sendable, Equatable {
         func plain(_ row: Int) -> String { String(String.UnicodeScalarView(screen[row].map(\.scalar))) }
         // The caret is in the box: up to its prompt and the rule over it, down to the rule under it, and nothing between but the field's own indented rows.
         guard screen.indices.contains(caret.row), let first = (max(1, caret.row - Self.most)...max(1, caret.row)).last(where: { $0 <= caret.row && !plain($0).hasPrefix("  ") }),
-              ["❯ ", "❯\u{a0}"].contains(String(plain(first).prefix(2))), Conversation.isRule(plain(first - 1)),
-              let end = screen.indices[caret.row...].dropFirst().prefix(Self.most).first(where: { !plain($0).hasPrefix("  ") }), Conversation.isRule(plain(end)) else { return nil }
+              ["❯ ", "❯\u{a0}"].contains(String(plain(first).prefix(2))), Self.isRule(plain(first - 1)),
+              let end = screen.indices[caret.row...].dropFirst().prefix(Self.most).first(where: { !plain($0).hasPrefix("  ") }), Self.isRule(plain(end)) else { return nil }
         rows = (first..<end).map { row in
             var text = String(String.UnicodeScalarView(screen[row].dropFirst(2).filter { !$0.grey }.map(\.scalar))).replacingOccurrences(of: "\u{a0}", with: " ")
             while text.last == " " { text.removeLast() }
             return text
         }
         (row, column) = (caret.row - first, caret.column - 2)
+    }
+
+    private static func isRule(_ line: String) -> Bool {
+        let body = line.trimmingCharacters(in: .whitespaces)
+        return body.count >= 10 && body.filter { $0 == "─" }.count * 10 >= body.count * 8
     }
 
     /// The first picture is here, to its end.

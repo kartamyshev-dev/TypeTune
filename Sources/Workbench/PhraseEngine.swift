@@ -24,12 +24,21 @@ final class PhraseEngine: @unchecked Sendable {
                             loaded = (url, try PhraseModel(url: url))
                         }
                         guard let model = loaded?.model else { throw InferenceError.load }
-                        let text = try model.complete(prompt, checkCancellation: check)
+                        let text = try letGo { try model.complete(prompt, checkCancellation: check) }
                         return (text, Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e6)
                     })
                 }
             }
         } onCancel: { cancelled.withLock { $0 = true } }
+    }
+
+    /// After one failed computation Metal refuses every next one until its context is made anew (llama.cpp b13335, ggml-metal-context.m): the model goes, the next
+    /// request loads it again.
+    private func letGo<Value>(_ compute: () throws -> Value) throws -> Value {
+        do { return try compute() } catch InferenceError.evaluation {
+            loaded = nil
+            throw InferenceError.evaluation
+        }
     }
 
     func unload() { queue.async { [self] in loaded = nil } }

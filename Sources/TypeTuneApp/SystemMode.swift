@@ -12,12 +12,6 @@ final class SystemMode: ObservableObject {
     @Published private(set) var enabled = false
     @Published private(set) var trusted = AXIsProcessTrusted()
     @Published private(set) var automaticCorrections = true
-    /// T8.1-T8.4 (`inlineContinuations.v1`, on by default): continuations in the line, keys in the tap (the only path since T9.2).
-    let continuation: ContinuationController
-    @Published private(set) var inlineContinuations = true
-    @Published private(set) var continuationSettings = CompletionUserSettings()
-    /// `offerFromKey.v1`, on by default: the key itself asks for a continuation (`OfferFromKey`).
-    @Published private(set) var offerFromKey = true
     private let session: WorkbenchSession
     private var timer: Timer?
     private let timing = Logger(subsystem: "dev.typetune.workbench", category: "SuggestionTiming")
@@ -62,20 +56,13 @@ final class SystemMode: ObservableObject {
     /// The key «Раскладка» (`layoutFixes.v1`, on by default): the layout of a word is corrected by itself, at the space, early and at
     /// Enter. Off, the other fixes go on alone; double Shift is the owner's own command and works either way.
     @Published private(set) var layoutFixes: Bool
-    /// T5.1 (`typingHistory.v1`, on by default): the switch only stops writing; «Очистить историю» erases.
-    @Published private(set) var typingHistory: Bool
-    /// T5.2 (`personalDictionary.v1`, on by default): words kept as typed, learned from undone edits and from history.
+    /// T5.2 (`personalDictionary.v1`, on by default): words kept as typed, learned from undone edits.
     @Published private(set) var personalDictionary: Bool
-    private let history = HistoryRecorder()
     /// The personal dictionary behind its switch: the macOS dictionary, or a file under `TYPETUNE_SANDBOX`. The typo
     /// path (stage 6) takes `isPersonalWord`.
     private let dictionary: PersonalDictionary
     private let tracking: TrackingDictionary?
     private let lessons: UndoLessons?
-    private var learner: WordLearner?
-    /// Words refused at a history scan, not asked again until restart.
-    private var rejectedWords = Set<String>()
-    private var learning: Task<Void, Never>?
     private var commasSent: Bool?
     private var signsSent: Bool?
     private var commaTask: Task<Void, Never>?
@@ -134,7 +121,7 @@ final class SystemMode: ObservableObject {
     /// Jobs that handed an edit to the tap (review №15): the look waits for the tap's answer only for those.
     private var typoHanded = 0
     /// T6.3 «Очередь модели» (`modelQueue.v1`, on): the model's requests by rank (layout in a hold, early switch, commas, typos,
-    /// «?», continuations); a request that gave way is run again, not lost. Off: the old order, in which a boundary cancels the
+    /// «?»); a request that gave way is run again, not lost. Off: the old order, in which a boundary cancels the
     /// typo, «?» and comma jobs in flight.
     @Published private(set) var modelQueue: Bool
     /// T6.3 «Одна правка на слова» (`editMerge.v1`, on): a capital or typography at the space of a layout edit, and a tail fix at
@@ -207,7 +194,7 @@ final class SystemMode: ObservableObject {
     private var warming = 0
     private var warmed: URL?
     private var warmFailed: URL?
-    /// T2.4: Low Power Mode or a hot Mac pause continuations (and typo corrections, once they exist); the layout and
+    /// T2.4: Low Power Mode or a hot Mac pause typo corrections; the layout and
     /// commas keep working. Read again on `PowerPolicy.notifications`.
     @Published private(set) var power = SystemMode.readPower()
     /// T4.1 «Не исправлять в ‹приложении›»: the excluded apps (`defaults`, `AppExclusions.key`), the app the owner typed
@@ -228,10 +215,6 @@ final class SystemMode: ObservableObject {
 
     init(session: WorkbenchSession) {
         self.session = session
-        continuation = ContinuationController(session: session)
-        inlineContinuations = continuation.enabled
-        continuationSettings = continuation.settings
-        offerFromKey = continuation.fromKey
         enabled = UserDefaults.standard.bool(forKey: preference)
         automaticCorrections = UserDefaults.standard.object(forKey: "automaticWords.v1") as? Bool ?? true
         keyCommas = UserDefaults.standard.object(forKey: "keyCommas.v1") as? Bool ?? true
@@ -241,12 +224,11 @@ final class SystemMode: ObservableObject {
         layoutFixes = UserDefaults.standard.object(forKey: "layoutFixes.v1") as? Bool ?? true
         exclusions = AppExclusions(stored: UserDefaults.standard.stringArray(forKey: AppExclusions.key))
         excludedApps = exclusions.stored.map { ($0, Self.appName($0)) }
-        typingHistory = UserDefaults.standard.object(forKey: HistoryGate.key) as? Bool ?? true
         personalDictionary = UserDefaults.standard.object(forKey: Self.dictionaryKey) as? Bool ?? true
         let base: PersonalDictionary = switch PersonalStorage.dictionary(environment: ProcessInfo.processInfo.environment) {
         case .system: SystemPersonalDictionary()
         case .sandbox(let file): FilePersonalDictionary(url: file, onFailure: Self.dictionaryFailure)
-        case .owner, .none: EmptyPersonalDictionary()
+        case .none: EmptyPersonalDictionary()
         }
         let environment = ProcessInfo.processInfo.environment
         let home = FileManager.default.homeDirectoryForCurrentUser
@@ -272,54 +254,6 @@ final class SystemMode: ObservableObject {
         editMerge = UserDefaults.standard.object(forKey: "editMerge.v1") as? Bool ?? true
         session.setModelQueue(queueOn)
         typographyInCode = UserDefaults.standard.object(forKey: "typographyInCode.v1") as? Bool ?? true
-        continuation.policy = livePolicy
-        continuation.typedNow = { [weak self] in self?.keys?.typedNow }
-        continuation.correcting = { [weak self] in self?.phraseTask != nil }
-        continuation.onOutcome = { [weak self] in self?.note(.continuation, $0) }
-        continuation.onEnd = { [weak self] code, ms in self?.recorder?.add(.note("continuation " + code, ms: ms)) }
-        // The tap's keys are the continuation's: no tap, no continuation.
-        continuation.power = { [weak self] in self.map { $0.keys != nil && $0.power.allows(.continuations) } ?? false }
-        continuation.historySource = { [weak self] done in
-            guard let self, self.typingHistory else { return done([]) }
-            self.history.recentTexts(limit: 400, done)
-        }
-    }
-
-    func setInlineContinuations(_ value: Bool) {
-        continuation.setEnabled(value)
-        inlineContinuations = value
-        resetObservation()
-    }
-
-    func setOfferFromKey(_ value: Bool) {
-        continuation.setFromKey(value)
-        (offerFromKey, continuationSettings) = (value, continuation.settings)
-        keys?.setTellsTyped(value)
-    }
-
-    /// Decision 68. Switched on without the right: macOS is asked, and its settings are opened.
-    func setScreenTalk(_ value: Bool) {
-        UserDefaults.standard.set(value, forKey: ScreenTalk.enabledKey)
-        if !value { continuation.forgetScreen() }
-        objectWillChange.send()
-        guard value, !ScreenTalk.allowed else { return }
-        ScreenTalk.ask()
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") { NSWorkspace.shared.open(url) }
-    }
-
-    func setContinuationLength(_ value: CompletionLength) {
-        continuation.setLength(value)
-        continuationSettings = continuation.settings
-    }
-
-    func setContinuationDelay(_ value: Int) {
-        continuation.setDelay(value)
-        continuationSettings = continuation.settings
-    }
-
-    func setContinuationWithinWords(_ value: Bool) {
-        continuation.setWithinWords(value)
-        continuationSettings = continuation.settings
     }
 
     func setModelQueue(_ value: Bool) {
@@ -589,36 +523,9 @@ final class SystemMode: ObservableObject {
     /// T5.2: for the typo path (stage 6): is the word one the owner keeps as typed? Off with the switch.
     var isPersonalWord: @Sendable (String) -> Bool { dictionary.isKnown }
 
-    func setTypingHistory(_ value: Bool) {
-        typingHistory = value
-        UserDefaults.standard.set(value, forKey: HistoryGate.key)
-        if !value { continuation.invalidateHistory() }
-    }
-
-    /// «Очистить историю»: the file and its key.
-    func clearTypingHistory() {
-        history.clear()
-        continuation.invalidateHistory()
-    }
-
     func setPersonalDictionary(_ value: Bool) {
         personalDictionary = value
         UserDefaults.standard.set(value, forKey: Self.dictionaryKey)
-    }
-
-    /// T5.1: a finished piece of typing from the tap. Only the gate here; the work is the recorder's.
-    private func recordFragment(_ fragment: KeyTap.Fragment) {
-        let bundle = fragment.app
-        let pause = PausePolicy(stored: UserDefaults.standard.object(forKey: PausePolicy.key))
-        let verdict = HistoryGate.verdict(
-            enabled: typingHistory, paused: session.isPaused || pause.isPaused(at: Date()),
-            secure: fragment.secure || IsSecureEventInputEnabled(), app: bundle, ownApp: Bundle.main.bundleIdentifier,
-            excluded: AppExclusions(stored: UserDefaults.standard.stringArray(forKey: AppExclusions.key)),
-            blocked: bundle.map { !HostFieldPolicy.canInspect($0) && !HostFieldPolicy.isTerminal($0) } ?? false,
-            terminal: bundle.map { HostFieldPolicy.isTerminal($0) } ?? false,
-            code: bundle.map { HostFieldPolicy.isCodeHost($0) } ?? false)
-        guard case .record(let field) = verdict, let bundle else { return }
-        history.record(fragment.text, app: bundle, field: field, at: fragment.date)
     }
 
     /// Decision 62: on for two days more, or off; the file stays for the study.
@@ -654,35 +561,8 @@ final class SystemMode: ObservableObject {
 
     /// «Забыть выученные слова»: what TypeTune learned, not the owner's own words.
     func forgetLearnedWords() {
-        learning?.cancel()
-        learner = nil
         tracking?.forgetAll()
         lessons?.forget()
-    }
-
-    /// T5.2: words typed on 3 days and more and left as typed, that the system does not know and that are not a layout
-    /// slip (at most 50 per scan). The system's spelling is asked in steps of about 5 ms, 50 ms apart.
-    private func learnFromHistory(_ days: [String: Int]) {
-        guard personalDictionary else { return }
-        learner = WordLearner(queue: PersonalWordSelection.candidates(days: days, minimumDays: 3), limit: 50,
-                              rejected: rejectedWords)
-        learning?.cancel()
-        learning = Task { [weak self] in
-            while let self, !Task.isCancelled, var current = self.learner, !current.isDone {
-                let start = ContinuousClock.now
-                _ = current.step(isOver: { ContinuousClock.now - start > .milliseconds(5) }) { word in
-                    guard self.personalDictionary, !self.dictionary.contains(word) else { return .known }
-                    guard !Self.knows(word),
-                          PersonalWordPolicy.learnsFromHistory(word, translation: { BoundaryDecision.convert($0)?.text },
-                                                               systemKnows: Self.knows)
-                    else { return .rejected }
-                    return self.dictionary.learn(word) ? .learned : .rejected
-                }
-                self.rejectedWords = current.rejected
-                self.learner = current
-                try? await Task.sleep(for: .milliseconds(50))
-            }
-        }
     }
 
     /// Build 34: an undo teaches by `UndoLessons`: at the second undo of a word, never a word typed in the wrong layout.
@@ -813,8 +693,6 @@ final class SystemMode: ObservableObject {
                 .store(in: &subscriptions)
         }
         appActivated(NSWorkspace.shared.frontmostApplication)
-        // Learning words from the history stays off (`learnFromHistory`): it never took a word, since the English checker "knew" every Russian one
-        // (build 35), and switched on as it is it would keep a repeated typo for good. It needs a rule and a measurement of its own.
         configureTimer()
         refreshReadiness()
     }
@@ -824,7 +702,6 @@ final class SystemMode: ObservableObject {
         subscriptions.removeAll()
         resetObservation()
         stopKeys()
-        history.flush()
     }
 
     func setEnabled(_ value: Bool) {
@@ -868,12 +745,9 @@ final class SystemMode: ObservableObject {
         armTimer()
     }
 
-    /// Work in flight keeps the typing period (`PollCadence.mode(busy:)`): a continuation on the screen.
-    /// An open series of owner looks that could not be read (`ForeignWatch.isBlind`, A1) keeps it too, so the next known look
+    /// An open series of owner looks that could not be read (`ForeignWatch.isBlind`, A1) keeps the typing period (`PollCadence.mode(busy:)`), so the next known look
     /// comes within 180 ms, before new keys: the time the series would otherwise go stale in is not counted.
-    private var pollBusy: Bool {
-        owner.isBlind() || continuation.isShowing
-    }
+    private var pollBusy: Bool { owner.isBlind() }
 
     private static func seconds(_ duration: Duration) -> Double {
         Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
@@ -904,11 +778,10 @@ final class SystemMode: ObservableObject {
     }
 
     /// A key from the user reached the tap (any thread: main hop). After idle the poll returns to the typing period at once.
-    func keyTyped(letter: Bool = false) {
+    func keyTyped() {
         // T3.1: a letter, a Backspace, a sign or a click that is not itself an early request ends the one in flight; one that
         // is replaces it (`early`). Cheaper than a message from the tap for each such key.
         earlyTask?.cancel()
-        continuation.keyTyped(letter: letter)
         recoverPoll()
         guard enabled, cadence.keyDown(at: .now) else { return }
         armTimer(soon: true)
@@ -971,12 +844,6 @@ final class SystemMode: ObservableObject {
                     conflict: session.switcher != nil, secureInput: IsSecureEventInputEnabled())
     }
 
-    private var livePolicy: () -> FieldPolicy {
-        { [weak self] in
-            self?.policy ?? FieldPolicy(enabled: false, trusted: false, paused: true, conflict: false, secureInput: true)
-        }
-    }
-
     private enum Reset: String {
         case action, access, workspace, selection, editor, expiry, unconfirmed, moved
     }
@@ -990,7 +857,6 @@ final class SystemMode: ObservableObject {
         holdSent = nil
         tracker.stop()
         lostField = nil
-        continuation.reset()
         clear(reason: .workspace)
     }
 
@@ -1057,12 +923,6 @@ final class SystemMode: ObservableObject {
             } else {
                 tracker.stop()
             }
-            if sample == nil, unreadable, allowed, !secretNow, let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
-               let typed = keys?.typedText {
-                continuation.observeTerminal(typed: typed, owned: owned, pid: pid)
-            } else {
-                continuation.fieldLost()
-            }
             if let previous = last { lostField = (previous, readResets); clear(reason: .access) }
             return
         }
@@ -1078,9 +938,8 @@ final class SystemMode: ObservableObject {
             }
         }
         readResets = resets
-        continuation.observe(sample, owned: owned)
         // T9.2: what the poll does with a readable field is only what the key pipeline needs: the tap is told when the
-        // field is another one. Suggestions of the old path (panels, automatic edits over AX) are gone.
+        // field is another one.
         guard sample.selection.length == 0 else { last = nil; return }
         if let previous = last, !previous.sameField(as: sample) {
             keys?.fieldChanged(by: CFEqual(previous.window, sample.window) && CFEqual(previous.field, sample.field) ? "another-address" : "another-field")
@@ -1152,20 +1011,15 @@ final class SystemMode: ObservableObject {
             let written = why == nil
             let outcome: WhyLog.Outcome = why.map { .refused($0) } ?? .done
             if layout { self.note(.layout, outcome) }
-            if layout, written { self.continuation.corrected() }
             for kind in self.signNews { self.note(kind, outcome) }
             self.signNews = []
             if written, let line = self.signLine { self.phraseLine.stepped(line: line.line, settled: line.settled) }
             if written, let commas = self.signCommas { self.ownCommas = commas }
             (self.signLine, self.signCommas) = (nil, nil)
         }
-        tap.continuation = continuation.hook
         tap.focusUnchanged = { [weak self] reply in reply(self.map { !$0.focusMoved() } ?? true) }
-        tap.onUserKey = { [weak self] letter in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.keyTyped(letter: letter) } }
-        }
-        tap.onTyped = { [weak self] now, edited in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.continuation.typed(now, edited: edited) } }
+        tap.onUserKey = { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.keyTyped() } }
         }
         tap.onDoubleShift = { [weak self] typed, stamp, armed in
             self?.doubleShift(typed: typed, stamp: stamp, undoArmed: armed)
@@ -1176,7 +1030,6 @@ final class SystemMode: ObservableObject {
             if self.phraseHandles(boundary.typed) { self.keys?.commaDecisionEnded() } else { self.comma(boundary) }
         }
         tap.onEarly = { [weak self] in self?.early($0) }
-        tap.onFragment = { [weak self] in self?.recordFragment($0) }
         tap.onTypo = { [weak self] boundary in
             guard let self else { return }
             self.tail(boundary)
@@ -1203,10 +1056,9 @@ final class SystemMode: ObservableObject {
             for texts in places.compactMap({ TypoRefusals.pair(in: $0).flatMap(TailRules.phraseTexts(inPair:)) }) {
                 self?.phraseLine.takenBack()
                 self?.ownCommas.takenBack()
-                for word in PhraseFix.replaced(in: texts.old, by: texts.new) {
-                    self?.typoRefusals.refuse(places: [TypoRefusals.place(pair: word.old + "→" + word.new)])
-                    if self?.personalDictionary == true, !word.old.contains(" ") { self?.learnUndone(word.old) }
-                }
+                let replaced = PhraseFix.replaced(in: texts.old, by: texts.new)
+                self?.typoRefusals.refuse(places: replaced.map { TypoRefusals.place(pair: $0.old + "→" + $0.new) })
+                if let word = UndoLessons.word(of: replaced) { self?.learnUndone(word) }
             }
             // Review r3 №2 (decision 52): the word of an undone fix is kept as typed from now on, after a restart too.
             if let self, self.personalDictionary {
@@ -1240,7 +1092,6 @@ final class SystemMode: ObservableObject {
         typosSent = tailOn
         tap.setTypos(tailOn)
         tap.setLateFixes(modelQueue)
-        tap.setTellsTyped(offerFromKey)
         keys = tap
         // A new tap: its own owner looks (T2.1) and its own counts (T2.2).
         owner = ForeignWatch()
@@ -1327,11 +1178,8 @@ final class SystemMode: ObservableObject {
     private func powerChanged() {
         let fresh = Self.readPower()
         guard fresh != power else { return }
-        let paused = power.allows(.continuations) && !fresh.allows(.continuations)
         power = fresh
-        timing.debug("power continuations=\(fresh.allows(.continuations), privacy: .public) typos=\(fresh.allows(.typos), privacy: .public)")
-        // A continuation offered or being predicted goes away now; nothing else is touched.
-        if paused { continuation.reset() }
+        timing.debug("power typos=\(fresh.allows(.typos), privacy: .public)")
     }
 
     // MARK: Foreign focus (T2.1)
@@ -1365,10 +1213,9 @@ final class SystemMode: ObservableObject {
         // T5.1 (B1): what was typed over a foreign owner or a series that ended the history is not kept in history.
         // Before `fieldChanged`, which hands the piece over.
         if ForeignFocus.dropsFragment(verdict, endsHistory: look.endsHistory) { keys?.dropFragment(clean: look.clean) }
-        // A password window: nothing at all of it is kept, and nothing is offered over it.
+        // A password window: nothing at all of it is kept.
         if let asksPassword {
             keys?.setPasswordWindow(asksPassword)
-            if asksPassword { continuation.fieldLost() }
         }
         if look.moved {
             let kind = switch verdict {
@@ -1438,7 +1285,6 @@ final class SystemMode: ObservableObject {
         commasSent = nil
         typosSent = nil
         keys.stop()
-        continuation.reset()
         // No tap, no owner looks: a series left open would keep the poll busy.
         owner.forget()
         hideUndo()
@@ -1457,12 +1303,10 @@ final class SystemMode: ObservableObject {
     /// The word before a held boundary. Text read from the field if possible, else the typed history.
     private func decide(_ boundary: KeyTap.Boundary, _ reply: @escaping KeyTap.Reply) {
         (signNews, signLine, signCommas) = ([], nil, nil)
-        // A suggestion for an earlier word is stale here and would hold the serial model queue. So is an early decision
-        // (T3.1): the layout in a hold has the model before it.
+        // A decision for an earlier word is stale here and would hold the serial model queue, an early one (T3.1) too: the layout in a hold has
+        // the model before it.
         boundaryTask?.cancel()
         earlyTask?.cancel()
-        // Here too: a letter that waited behind an earlier held key may have asked after this key went down.
-        continuation.makeWay()
         // A look after a pause ends with a new boundary (review №11): its text is old.
         blindPause?.cancel()
         // T6.3 (`modelQueue.v1`): the model's queue gives this held space the model first (`ModelRequestKind.layout`): a typo,
@@ -1547,7 +1391,7 @@ final class SystemMode: ObservableObject {
     private func lastWord(_ typed: String) -> [String] { typed.suffix(TypedWord.limit + 1).split(separator: " ").last.map { [String($0)] } ?? [] }
 
     /// T6.3: a capital or typography at the space of a layout edit is made in that edit (`EditMerge.layoutTail`): one write,
-    /// one double-Shift undo that gives the keys as typed (decision 48). Only where a tail fix is written at all: a readable
+    /// one double-Shift undo that gives the word as typed (decision 48). Only where a tail fix is written at all: a readable
     /// field, every gate of `tail`, and a fix not undone before at this place.
     private func foldTail(into edit: KeystrokeEdit, boundary: KeyTap.Boundary, field: BoundaryDecision.Field) -> KeystrokeEdit {
         // Review 30 №2: the typography switch of the app in front (`typographyOn`), not the plain one.
@@ -1668,7 +1512,8 @@ final class SystemMode: ObservableObject {
                 return self.phraseSkip(remaining <= .zero ? "deadline" : why == "focus" && position != nil ? "stale" : why)
             }
             // ⌥Z after the sign takes the correction back, and its words are then kept as typed. The layout of the last word stays (double Shift undoes it).
-            let before = String(switched.dropFirst(left.count - edit.deleteCount))
+            // A line converted as a whole goes back as a whole: double Shift returns its last word alone.
+            let before = rescued == nil ? String(switched.dropFirst(left.count - edit.deleteCount)) : original
             if before != edit.text {
                 let words = PhraseFix.whole(before, edit.text, after: String(left.dropLast(edit.deleteCount)))
                 self.keys?.prepareFold(text: edit.text, old: before, new: edit.text, pair: TailRules.phrasePair(from: words.old, to: words.new))
@@ -1689,8 +1534,8 @@ final class SystemMode: ObservableObject {
     private func phraseAllowed(in position: FieldPosition?, run: Int) -> PhraseFix.Allowed {
         var allowed = phraseAllowed
         // Decision 66: the commas are the comma model's.
-        if session.commaModel != nil { allowed.commas = false }
-        (allowed.dashes, allowed.marked) = (keyMarks && phraseAllowed.commas && session.commaModel != nil, ownCommas.isMarked(run: run))
+        if session.commaWorks { allowed.commas = false }
+        (allowed.dashes, allowed.marked) = (keyMarks && phraseAllowed.commas && session.commaWorks, ownCommas.isMarked(run: run))
         guard let position else { return allowed }
         if position.inToolbar || position.isSearch { (allowed.commas, allowed.capitals) = (false, false) }
         return allowed
@@ -1699,9 +1544,8 @@ final class SystemMode: ObservableObject {
     /// The owner's word: of the personal dictionary, of the project's list, or one whose correction was taken back. Decision 61: and any word that
     /// exists: it may be joined, split or hyphened («не верный»), never become another one.
     private func phraseKeeps(_ old: String, _ new: String) -> Bool {
-        let letters = { (text: String) in text.filter(\.isLetter) }
         // Asked only for a word the model would change: what it is kept for is told here.
-        if letters(old) != letters(new), old.split(whereSeparator: { " -".contains($0) }).allSatisfy({ Self.knows(String($0)) }) { note(.phrase, .refused("known-word"), quiet: true); return true }
+        if PhraseFix.isAnotherWord(old, new, knows: Self.knows) { note(.phrase, .refused("known-word"), quiet: true); return true }
         if old.split(separator: " ").contains(where: { keepsWord(String($0)) || isKnownWord(String($0)) || Self.wordForms?.isOwn(String($0)) == true }) {
             // The project's own list is no news: only a word of his dictionary may have got there by mistake.
             note(.phrase, .refused("personal"), quiet: !old.split(separator: " ").contains { keepsWord(String($0)) })
@@ -1722,6 +1566,7 @@ final class SystemMode: ObservableObject {
     /// Why it does not (a code of `WhyLog`).
     private func phraseOut(_ typed: String) -> String? {
         guard session.phraseModel != nil else { return "no-model" }
+        guard session.phraseWorks else { return "model-down" }
         guard phraseAllowed.any else { return "off" }
         guard power.allows(.typos) else { return "power" }
         let bundle = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
@@ -1743,7 +1588,6 @@ final class SystemMode: ObservableObject {
     /// the last is looked at, on the text as it is then.
     private func follow(_ boundary: KeyTap.CommaBoundary) {
         guard phraseTask == nil else { return phraseNext = boundary }
-        continuation.makeWay()
         phraseTask = Task { [weak self] in
             var next: KeyTap.CommaBoundary? = boundary
             while let current = next, let self, !Task.isCancelled {
@@ -1792,7 +1636,7 @@ final class SystemMode: ObservableObject {
             let blind = position == nil && cut
             note(.phrase, .refused(blind ? "first-word" : position == nil ? "symbols" : "older-words"), quiet: !blind || !needed(.phrase, line.split(separator: " ").prefix(1).map(String.init)))
         }
-        guard job != nil || session.commaModel != nil else { return phraseSkip("lag") }
+        guard job != nil || session.commaWorks else { return phraseSkip("lag") }
         var step = (line: line, settled: settled)
         if let job {
             guard let answer = try? await session.phraseAnswer(job.prompt), !Task.isCancelled else { return phraseSkip(Task.isCancelled ? "cancelled" : "no-answer") }
@@ -1837,14 +1681,13 @@ final class SystemMode: ObservableObject {
             madeTails.made(scoped.pair)
             phraseLine.stepped(line: step.line, settled: step.settled)
             ownCommas = commas
-            continuation.corrected()
         }
         note(.phrase, why.map { .refused($0) } ?? .done)
     }
 
     /// Decision 66, 69: the line with the commas, dashes and colons of the comma model, or as it is without it.
     private func withCommas(_ line: String, key: String, run: Int, reopened: Int, moved: Bool, older: Int, position: FieldPosition?, final: Bool) async -> (line: String, own: OwnCommas) {
-        guard session.commaModel != nil, phraseAllowed.commas, position.map({ !$0.inToolbar && !$0.isSearch }) ?? true, PhraseFix.handles(line),
+        guard session.commaWorks, phraseAllowed.commas, position.map({ !$0.inToolbar && !$0.isSearch }) ?? true, PhraseFix.handles(line),
               let asked = OwnCommas.question(line) else { return (line, ownCommas) }
         let began = ContinuousClock.now
         guard let odds = await session.commaOdds(asked.words) else { return (line, ownCommas) }
@@ -2281,7 +2124,7 @@ final class SystemMode: ObservableObject {
             }
             let lines = [job.head + job.right] + result.candidates.map { $0.head + job.right }
             guard let scores = try? await self.session.typoScores(lines), !Task.isCancelled else {
-                return self.typoSkip("cancelled")
+                return self.typoSkip(Task.isCancelled ? "cancelled" : "no-answer")
             }
             self.typoLedger.decide([place])
             // T6.4 (`typoDoubled.v1`, on): no neighbour-key swap over a missed doubled letter («тунель» is not «турель»).
@@ -2695,13 +2538,14 @@ final class SystemMode: ObservableObject {
         guard let position else {
             return focus.place(pid: NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0, hash: { Int(bitPattern: CFHash($0)) })
         }
-        let title = position.windowTitle ?? ""
+        // «(3) Chat»: the count of unread messages changes while one types, and a comma taken back would come again with the next message.
+        let title = (position.windowTitle ?? "").replacingOccurrences(of: #"^\(\d+\) "#, with: "", options: .regularExpression)
         return "\(position.pid)|\(CFHash(position.window))|\(title)|\(position.document ?? "")|\(CFHash(position.field))"
     }
 
-    /// Decision 48: double Shift undoes the automatic layout edit while it can be undone; otherwise it converts
-    /// the last word (before the caret, or before one space with it) and switches the layout. Repeating it
-    /// converts back. The field is read now: by AX, or from the typed history where the text is not readable.
+    /// Decisions 48 and 74: double Shift undoes the automatic layout edit of the last word while it can be undone; otherwise it
+    /// converts the last word (before the caret, or before one space with it) and switches the layout, or with no word there the
+    /// layout alone. Repeating it converts back. The field is read now: by AX, or from the typed history where the text is not readable.
     private func doubleShift(typed: String, stamp: TapStamp, undoArmed: Bool) {
         // T2.1: neither an undo nor a conversion goes to a panel over the app.
         guard let keys, focusOwned(manual: true) else { return }
@@ -2728,13 +2572,25 @@ final class SystemMode: ObservableObject {
                 keys.command(edit, stamp: stamp)
                 return
             }
-            guard let field = BoundaryDecision.field(policy) else { return }
-            let left: String = switch field.text {
-            case .read(let text): text
-            case .unreadable: typed
+            Task {
+                var field = BoundaryDecision.field(policy)
+                // Chromium shows the last keys late: a word read without them would leave its first letter and lose its last.
+                let end = ContinuousClock.now + CommaField.limit
+                while case .read(let text) = field?.text, !LayoutCommand.shows(text, typed: typed), ContinuousClock.now < end {
+                    guard (try? await Task.sleep(for: CommaField.every)) != nil else { return }
+                    field = BoundaryDecision.field(policy)
+                }
+                var left: String? = switch field?.text {
+                case .read(let text): LayoutCommand.shows(text, typed: typed) ? text : nil
+                case .unreadable: typed
+                case nil: nil
+                }
+                if let text = left, let position = field?.position, position.chromium,
+                   !LayoutCommand.isAtCaret(left: text, right: position.completionContext(leftLength: 1)?.right, typed: typed) { left = nil }
+                let other = InputSources.current().flatMap { InputSources.target(for: $0, preferredID: nil)?.id }
+                guard let edit = LayoutCommand.edit(left: left, other: other, convert: { BoundaryDecision.convert($0) }) else { return }
+                keys.command(edit, stamp: stamp)
             }
-            guard let edit = LayoutCommand.edit(left: left, convert: { BoundaryDecision.convert($0) }) else { return }
-            keys.command(edit, stamp: stamp)
         }
     }
 

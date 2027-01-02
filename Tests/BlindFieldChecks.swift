@@ -32,6 +32,11 @@ func checkBlindField() throws -> Int {
           "a page without a focused field; a page that is an editor")
     check(!BlindField.permits(element("AXTextField"), bundle: "com.google.Chrome", browserInterface: true), "a browser's own bubbles")
     check(!BlindField.permits(.silent, bundle: "com.apple.finder"), "Finder answers for its fields: letters there choose files")
+    // Windows into another computer: nothing is corrected there, and nothing typed there is recorded.
+    for bundle in ["com.microsoft.rdc.macos", "com.apple.ScreenSharing", "com.apple.RemoteDesktop", "com.apple.ScreenContinuity", "tv.parsec.www", "com.splashtop.stb.macosx"] {
+        check(!BlindField.permits(.silent, bundle: bundle) && BlindField.isRemote(bundle), "\(bundle) shows another computer")
+    }
+    check(!BlindField.isRemote("com.apple.finder") && !BlindField.isRemote("dev.herdr.app"), "Finder and a terminal are this Mac")
     guard failed.isEmpty else { throw NSError(domain: "BlindFieldChecks", code: 1, userInfo: [NSLocalizedDescriptionKey: failed.joined(separator: "; ")]) }
     return checks
 }

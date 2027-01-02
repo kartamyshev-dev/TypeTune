@@ -134,12 +134,9 @@ public struct BoundaryWord: Sendable {
         listed ? KeystrokeEdit(deleteCount: typed.count, text: alternate, layout: layout) : nil
     }
 
-    /// Undo of a written edit: erase the alternate, the boundary and the keys typed after it,
-    /// then retype the original, the boundary and those keys as they read in the original layout.
-    public static func undo(original: String, corrected: String, boundary: Character, tail: String,
-                            layout: String) -> KeystrokeEdit? {
-        KeystrokeEdit(deleteCount: corrected.count + 1 + tail.count, text: original + String(boundary) + tail,
-                      layout: layout)
+    /// Undo of a written edit: erase the alternate and the boundary, then retype the original and the boundary as it reads in the original layout.
+    public static func undo(original: String, corrected: String, boundary: Character, layout: String) -> KeystrokeEdit? {
+        KeystrokeEdit(deleteCount: corrected.count + 1, text: original + String(boundary), layout: layout)
     }
 
     static func trimmed(_ line: String) -> String {

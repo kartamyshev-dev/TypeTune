@@ -248,7 +248,7 @@ struct JournalPage: View {
                 .accessibilityLabel(entry.done ? "Исправлено" : "Не исправлено")
             VStack(alignment: .leading, spacing: 1) {
                 Text(entry.text.prefix(1).uppercased() + entry.text.dropFirst()).fixedSize(horizontal: false, vertical: true)
-                Text(entry.times > 1 ? "\(entry.app), \(entry.times) раз" : entry.app).font(Look.small).foregroundStyle(Look.soft)
+                Text(entry.times > 1 ? "\(entry.app), \(entry.times) \(WhyLog.timesWord(entry.times))" : entry.app).font(Look.small).foregroundStyle(Look.soft)
             }
             Spacer(minLength: 8)
             Text(entry.at, format: .dateTime.hour().minute()).monospacedDigit().foregroundStyle(Look.soft)
@@ -260,7 +260,8 @@ struct JournalPage: View {
 }
 
 struct ExclusionsPage: View {
-    let apps: [(name: String, restore: () -> Void)]
+    /// By the bundle id: two apps may have one name (both builds of Telegram).
+    let apps: [(bundle: String, name: String, restore: () -> Void)]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -268,14 +269,14 @@ struct ExclusionsPage: View {
                 Text("Таких приложений нет. Чтобы добавить, выключите «Исправлять в …» на главной странице, когда работаете в этом приложении.")
                     .fixedSize(horizontal: false, vertical: true).padding(12)
             }
-            ForEach(apps, id: \.name) { app in
+            ForEach(apps, id: \.bundle) { app in
                 HStack {
                     Text(app.name).lineLimit(1)
                     Spacer(minLength: 8)
                     Button("Вернуть", action: app.restore).buttonStyle(ChipStyle()).accessibilityLabel("Вернуть \(app.name)")
                 }
                 .row(38)
-                .divided(app.name != apps.first?.name)
+                .divided(app.bundle != apps.first?.bundle)
             }
         }
         .well()

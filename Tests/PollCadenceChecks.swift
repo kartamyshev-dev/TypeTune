@@ -49,8 +49,8 @@ func checkPollCadence() throws -> Int {
           !View().blocks && !View().marksHistory,
           "history after a pause over 30 s: the typed piece is kept unless the field is really secret; a real secret drops it")
     check(View(window: true).blocks && View(window: true).marksHistory && !View(real: true).window && !View(assumed: true).window,
-          "a password window blocks holds and suggestion keys and keeps the piece out of the history; an ordinary secret field is no such window")
-    // Review T9.2 Δ1: the assumption of deep idle blocks holds and continuation keys but never marks a typed piece secret for the
+          "a password window blocks holds and keeps the piece out of the history; an ordinary secret field is no such window")
+    // Review T9.2 Δ1: the assumption of deep idle blocks holds but never marks a typed piece secret for the
     // history (only a real secret field, or Secure Input, does). Δ2: a new tap forgets what was told before it.
     let root = FileManager.default.currentDirectoryPath
     let tap = (try? String(contentsOfFile: root + "/Sources/TypeTuneApp/KeyTap.swift", encoding: .utf8)) ?? ""
@@ -72,7 +72,6 @@ func checkPollCadence() throws -> Int {
     }
     check(bridge.contains("ForeignFocus.isPasswordWindow(application: value.application, element: value.element, frontmost: frontPID)") &&
           inOrder(poll, "func lookOwner(", "keys?.setPasswordWindow(asksPassword)", "keys?.fieldChanged(late: true"), "the owner look tells the tap, before the piece ends")
-    check(poll.contains("if asksPassword { continuation.fieldLost() }"), "nothing is offered over a password window, and no picture of the screen is taken")
     check(inOrder(tap, "didActivateApplicationNotification", "setPasswordWindow(true)", "fieldChanged(by: \"another-app\", moved:"), "nor is the first key after it came to the front kept")
     check(inOrder(tap, "case .reset(.line): recorder.add(.key(", "$0.window }) { recorder.hide() }", "recorder.close("), "a key typed into it is not recorded")
     // Review 51: Secure Input may come on after the first letters of a password, and the tap sees no key after them: what was typed before the field was known goes too.
@@ -80,14 +79,18 @@ func checkPollCadence() throws -> Int {
     // Review 52: nor is it kept for the way back.
     check(inOrder(poll, "let allowed = keys == nil ? editsAllowed() : exclusions.permitsEdits(in: ownerBundle)", "if !allowed { keys?.dropFragment(recorded: false) }", "let owned = (holding ?? true) && allowed"),
           "typed into an excluded app while macOS still named the one before: not kept")
-    check(poll.contains("keys?.dropFragment(clean: look.clean)") && inOrder(tap, "private func resetWord(", "LeftLine.isWhole(dropped: fragmentDropped, clean: fragmentClean, keys: heard.user)", "leftLine.leave(", "emitFragment(typed, reason)"),
+    check(poll.contains("keys?.dropFragment(clean: look.clean)") && inOrder(tap, "private func resetWord(", "LeftLine.isWhole(dropped: fragmentDropped, clean: fragmentClean, keys: heard.user)", "leftLine.leave(", "endFragment()"),
           "what was typed over a panel is not kept with the line")
+    // Review 54: the tap hears which app is in front at every look, before the light one ends, and from the notice itself.
+    check(inOrder(poll, "func tick(notified: Bool)", "keys?.setFrontApp(app?.bundleIdentifier)", "PollCadence.lightLook("), "the tap hears at every look which app is in front")
+    check(inOrder(tap, "let bundle = app?.bundleIdentifier ??", "self?.setFrontApp(bundle)", "if bundle.map(HostFieldPolicy.permitsKeys) == false"), "and when another one comes to the front")
+    check(inOrder(poll, "func lookAtOpening(run: Int)", "guard layoutFixes || keyCommas || tailOn", "HerdrScreen.field()"), "the agent's field is not read for corrections that are all switched off")
     // Review 51: a change of what may be edited, of the holds of a secret field or of the commas is a change of the input path: `scripts/deploy.sh` asks for a review of it.
     // The script is not published (`scripts/publish.sh`): nothing to look at there.
     if let deploy = try? String(contentsOfFile: root + "/scripts/deploy.sh", encoding: .utf8) {
         let hashed = deploy.components(separatedBy: "\ninput_files='").last?.components(separatedBy: "'").first?.split(whereSeparator: \.isWhitespace).map(String.init) ?? []
         check(["Sources/TypeTuneApp/KeyType/HostFieldPolicy.swift", "Sources/Decisions/PollCadence.swift", "Sources/Decisions/OwnCommas.swift",
-               "Sources/Decisions/AgentField.swift", "Sources/TypeTuneApp/Continuation/HerdrScreen.swift", "Sources/Inference/CommaModel.swift"].allSatisfy(hashed.contains), "the hash of the input path covers them")
+               "Sources/Decisions/AgentField.swift", "Sources/TypeTuneApp/HerdrScreen.swift", "Sources/Inference/CommaModel.swift"].allSatisfy(hashed.contains), "the hash of the input path covers them")
         check(!hashed.isEmpty && hashed.allSatisfy { FileManager.default.fileExists(atPath: root + "/" + $0) }, "every file of the hash is there")
     }
     // T9.2: in deep idle a tick that no notification asked for and that sees the same app in front reads nothing from other apps.

@@ -32,7 +32,7 @@ struct Panel: View {
                     JournalPage(entries: mode.why.entries)
                 case .exclusions:
                     PageTitle(title: "Где не исправлять") { page = .settings }
-                    ExclusionsPage(apps: mode.excludedApps.map { app in (app.name, { mode.restoreApp(app.bundle) }) })
+                    ExclusionsPage(apps: mode.excludedApps.map { app in (app.bundle, app.name, { mode.restoreApp(app.bundle) }) })
                 case .access:
                     PageTitle(title: "Доступ и модель") { page = .settings }
                     AccessPage(readiness: mode.readiness, perform: mode.perform) { ModelSection(session: session) }
@@ -76,8 +76,6 @@ struct Panel: View {
     private var memory: [SettingSwitch] {
         recording + [
             SettingSwitch(id: "Запускать вместе с Mac", isOn: Binding(get: { LoginItem.isOn }, set: LoginItem.set)),
-            SettingSwitch(id: "История набора", note: "зашифрована, для продолжений",
-                          isOn: Binding(get: { mode.typingHistory }, set: mode.setTypingHistory), clear: ("Очистить", mode.clearTypingHistory)),
             SettingSwitch(id: "Личный словарь", note: "слова, правку которых вы отменили",
                           isOn: Binding(get: { mode.personalDictionary }, set: mode.setPersonalDictionary), clear: ("Забыть", mode.forgetLearnedWords))
         ]
@@ -122,21 +120,21 @@ extension SystemMode {
             SettingSwitch(id: "Тире и двоеточие", isOn: Binding(get: { self.keyMarks }, set: setKeyMarks), resting: !keyCommas),
             SettingSwitch(id: "Опечатки", isOn: Binding(get: { self.typoFixes }, set: setTypoFixes), resting: resting),
             SettingSwitch(id: "Заглавные", isOn: Binding(get: { self.capitals }, set: setCapitals)),
-            SettingSwitch(id: "Типографика", isOn: Binding(get: { self.typography }, set: setTypography)),
-            SettingSwitch(id: "Продолжение фразы", isOn: Binding(get: { self.inlineContinuations }, set: setInlineContinuations),
-                          resting: !power.allows(.continuations)),
-            SettingSwitch(id: "Продолжение сразу", note: "На пробу: не ждёт паузы в наборе", isOn: Binding(get: { self.offerFromKey }, set: setOfferFromKey), resting: !inlineContinuations),
-            SettingSwitch(id: "Разговор с экрана", note: ScreenTalk.allowed ? "Telegram и Chrome" : "Нужна «Запись экрана»",
-                          isOn: Binding(get: { ScreenTalk.isOn }, set: setScreenTalk), resting: !inlineContinuations)
+            SettingSwitch(id: "Типографика", isOn: Binding(get: { self.typography }, set: setTypography))
         ]
     }
 }
 
 /// «Запускать вместе с Mac».
 enum LoginItem {
-    static var isOn: Bool { SMAppService.mainApp.status == .enabled }
+    /// macOS keeps one record per bundle id, and even reading the status moves it to the copy that asks. A test build
+    /// (`TYPETUNE_SANDBOX`) is deleted after its run, and the owner's TypeTune did not start with the Mac (2026-12-31).
+    private static let sandboxed = ProcessInfo.processInfo.environment["TYPETUNE_SANDBOX"] != nil
+
+    static var isOn: Bool { !sandboxed && SMAppService.mainApp.status == .enabled }
 
     static func set(_ value: Bool) {
+        guard !sandboxed else { return }
         do {
             if value { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {

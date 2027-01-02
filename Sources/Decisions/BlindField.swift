@@ -17,22 +17,28 @@ public enum BlindField {
         "AXMenuBarItem", "AXSlider", "AXIncrementor", "AXStepper", "AXOutline", "AXTable", "AXList", "AXBrowser", "AXRow", "AXColumn",
         "AXImage", "AXTabGroup", "AXToolbar", "AXScrollBar", "AXLink", "AXDisclosureTriangle", "AXColorWell", "AXStaticText"
     ]
-    /// Apps that answer for every text field they have: silence there means there is none. And windows into another computer: its
-    /// password fields are not known here.
-    private static let closed: Set<String> = [
-        "com.apple.finder", "com.apple.dock", "com.apple.screensharing", "com.microsoft.rdc.macos", "com.microsoft.rdc.osx.beta",
+    /// Apps that answer for every text field they have: silence there means there is none.
+    private static let silent: Set<String> = ["com.apple.finder", "com.apple.dock"]
+    /// Windows into another computer: its password fields are not known here. Names from the apps' own bundles and Homebrew casks.
+    private static let remote: Set<String> = [
+        "com.apple.screensharing", "com.apple.remotedesktop", "com.apple.screencontinuity", "com.microsoft.rdc.macos", "com.microsoft.rdc.osx.beta",
         "com.parallels.desktop.console", "com.vmware.fusion", "com.utmapp.utm", "org.virtualbox.app.virtualboxvm", "com.teamviewer.teamviewer",
         "com.philandro.anydesk", "com.carriez.rustdesk", "com.p5sys.jump.mac.viewer", "com.realvnc.vncviewer", "com.citrix.receiver.icaviewer.mac",
-        "com.nomachine.nxdock"
+        "com.nomachine.nxdock", "tv.parsec.www", "com.splashtop.stb.macosx", "com.moonlight-stream.moonlight", "com.lemonmojo.royaltsx.app",
+        "com.tigervnc.tigervnc"
     ]
+
+    /// What is typed there is typed on another computer: not corrected, not recorded.
+    public static func isRemote(_ bundle: String) -> Bool { remote.contains(bundle.lowercased()) }
+    private static func isClosed(_ bundle: String) -> Bool { silent.contains(bundle.lowercased()) || isRemote(bundle) }
 
     /// - browserInterface: the element is in a browser's or an Electron app's own interface, outside the page and the address bar.
     public static func permits(_ focus: Focus, bundle: String, browserInterface: Bool = false) -> Bool {
         switch focus {
-        case .silent: return !closed.contains(bundle.lowercased())
+        case .silent: return !isClosed(bundle)
         case .element(let role, let subrole, let editable, let enabled, let gives):
             // Its text is there and was refused for a reason (a sheet, a bubble): not taken by the back door.
-            if gives || closed.contains(bundle.lowercased()) { return false }
+            if gives || isClosed(bundle) { return false }
             if role == "AXSecureTextField" || subrole == "AXSecureTextField" { return false }
             if browserInterface || editable == false || enabled == false { return false }
             guard let role else { return true }

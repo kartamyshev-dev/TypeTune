@@ -15,16 +15,13 @@ public struct TypingRecord: Sendable, Equatable {
         case edit(erased: Int, text: String)
         /// A key was held: for what, how it ended, how long, how many keys waited behind it.
         case hold(kind: String, end: String, ms: Int, waiting: Int)
-        /// A decision by its code (`WhyLog`), and codes only. `ms`: how long a suggestion stood on the screen.
-        case note(String, ms: Int? = nil)
+        /// A decision by its code (`WhyLog`), and codes only.
+        case note(String)
     }
 
     public private(set) var start: Date
     public private(set) var events: [(ms: Int, event: Event)] = []
     private var hidden = false
-    /// Why no suggestion was shown, the last time. Every letter asks for one (`OfferFromKey`): the same reason again is not told, and none of it counts against `limit`.
-    private var refusal: String?
-    private var counted = 0
     /// Something but a late decision is in it.
     private var begun = false
 
@@ -33,12 +30,7 @@ public struct TypingRecord: Sendable, Equatable {
     public static func == (a: Self, b: Self) -> Bool { a.start == b.start && a.events.map(\.ms) == b.events.map(\.ms) && a.events.map(\.event) == b.events.map(\.event) }
 
     public mutating func add(_ event: Event, at now: Date) {
-        guard !hidden, counted < Self.limit else { return }
-        if case .note(let code, let ms) = event, code.hasPrefix("continuation ") {
-            let refused = ms == nil && code != "continuation done"
-            if refused, code == refusal { return }
-            refusal = refused ? code : nil
-        } else { counted += 1 }
+        guard !hidden, events.count < Self.limit else { return }
         if case .note = event {} else if !begun {
             // Decisions that came after the end of the piece before (`TypingRecorder`): this one counts from its first key, as if they were not there.
             begun = true
@@ -53,6 +45,9 @@ public struct TypingRecord: Sendable, Equatable {
         events = []
     }
 
+    /// Telegram Desktop, the site's build and the App Store's (tdesktop, CMakeLists.txt).
+    private static let telegram: Set<String> = ["com.tdesktop.telegram", "org.telegram.desktop"]
+
     /// Letters may stay: nothing of it was typed under Secure Input or in a field that looks secret, no secret is found in it, and it reads as talk. In a
     /// terminal or a code editor that is a Russian phrase of three words (`HistoryLineFilter`): a password typed at a prompt is a line too. So it is in Telegram Desktop, whose own
     /// passcode is typed where nothing says that it is secret.
@@ -60,7 +55,7 @@ public struct TypingRecord: Sendable, Equatable {
         guard !secure, SecretScrubber.scrub(text) == text else { return false }
         let words = text.split(whereSeparator: \.isWhitespace), russian = words.filter { $0.contains(where: TailRules.isCyrillic) }.count
         // «correct horse battery staple» reads as a phrase and is a password.
-        if code || ScreenText.app(app) == .telegram { return HistoryLineFilter.isText(text) && russian * 2 >= words.count }
+        if code || telegram.contains(app.lowercased()) { return HistoryLineFilter.isText(text) && russian * 2 >= words.count }
         return words.count > 1 || russian == 1 && !text.contains(where: \.isNumber)
     }
 
@@ -136,7 +131,7 @@ public struct TypingRecord: Sendable, Equatable {
             case .shortcut(let code, let modifiers): Self.tells(code, modifiers) ? [ms, "shortcut", Int(code)] : [ms, "shortcut"]
             case .edit(let erased, let written): [ms, "edit", erased, keepsText && text.contains(written) ? written : written.map(bare).joined()]
             case .hold(let kind, let end, let ms1, let waiting): [ms, "hold", kind, end, ms1, waiting]
-            case .note(let code, let shown): shown.map { [ms, "note", code, $0] } ?? [ms, "note", code]
+            case .note(let code): [ms, "note", code]
             }
         }
         var object: [String: Any] = ["at": ISO8601DateFormatter().string(from: start), "app": app, "end": end, "ev": list]

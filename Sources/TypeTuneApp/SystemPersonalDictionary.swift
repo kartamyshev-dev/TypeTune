@@ -58,8 +58,8 @@ final class SystemPersonalDictionary: PersonalDictionary, @unchecked Sendable {
         return true
     }
 
-    /// Whether the system's spelling in Russian or English takes the word: a word it does not take is a candidate for
-    /// the dictionary (`PersonalWordSelection`). Main thread.
+    /// Whether the system's spelling in Russian or English takes the word: a word it does not take may be
+    /// a typo or a name. Main thread.
     /// Asked in the language of its letters only: the English checker takes any Cyrillic text for correct (checked on macOS 27.3: «преложи»
     /// ru no, en yes), so that every Russian typo was "known" and no Latin name was ever learned.
     static func systemKnows(_ word: String) -> Bool {

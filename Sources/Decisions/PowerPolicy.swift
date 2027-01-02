@@ -1,7 +1,7 @@
 import Foundation
 
 /// T2.4 (decision 52, upstream-ideas п. 12): in Low Power Mode, or when the Mac runs hot (`thermalState` serious or
-/// critical), the costly features pause: typo corrections and continuations, model calls on top of the layout. The
+/// critical), the costly typo corrections pause, model calls on top of the layout. The
 /// layout and commas keep working. They come back by themselves; the menu says what is paused and why.
 /// The caller passes `ProcessInfo.isLowPowerModeEnabled` and `thermalState`, re-read on
 /// `NSProcessInfoPowerStateDidChange` and `ProcessInfo.thermalStateDidChangeNotification`.
@@ -16,7 +16,7 @@ public struct PowerPolicy: Sendable, Equatable {
         public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    public enum Feature: Sendable, CaseIterable { case layout, commas, typos, continuations
+    public enum Feature: Sendable, CaseIterable { case layout, commas, typos
         /// T7.1: «.» → «?» is a model call too.
         case question
         /// T7.2, T7.3: rules without a model, never paused.
@@ -43,7 +43,7 @@ public struct PowerPolicy: Sendable, Equatable {
     public func allows(_ feature: Feature) -> Bool {
         switch feature {
         case .layout, .commas, .rules: true
-        case .typos, .continuations, .question: !lowPower && !hot
+        case .typos, .question: !lowPower && !hot
         }
     }
 
@@ -56,6 +56,6 @@ public struct PowerPolicy: Sendable, Equatable {
         case (false, true): reason = "Mac перегрет"
         case (true, true): reason = "энергосбережение и перегрев"
         }
-        return "Опечатки и продолжения на паузе: \(reason)"
+        return "Опечатки на паузе: \(reason)"
     }
 }

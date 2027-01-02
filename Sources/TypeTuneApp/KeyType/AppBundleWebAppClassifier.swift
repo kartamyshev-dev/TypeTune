@@ -1,6 +1,5 @@
-//
-//  AppBundleWebAppClassifier.swift
-//  MacContextCapture
+// KeyType, AppBundleWebAppClassifier.swift, revision 21df2cc1f5271d3712d567e3c2491ac09174caf3.
+// Copyright (c) 2026 Xi Nai Lai. MIT, see ThirdPartyNotices/KeyType-LICENSE.txt.
 //
 //  Caches bundle-level web-app detection so AX reads can use a cheap bundle-id lookup. The
 //  expensive filesystem scan runs once per app bundle at launch / app-launch boundaries.

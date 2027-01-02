@@ -34,7 +34,7 @@ private struct Rig {
                 case .verify(let tag): generation = tag; trace.append("verify")
                 case .edit: trace.append("edit")
                 case .switchLayout: trace.append("switch")
-                case .replay(let key, let id), .release(let key, let id):
+                case .replay(let key, let id), .retype(let key, let id), .release(let key, let id):
                     trace.append("post\(key.event)")
                     pending.append(.replayed(id))
                 case .dropped(let n): trace.append("drop\(n)")

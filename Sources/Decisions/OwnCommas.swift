@@ -53,6 +53,8 @@ public struct OwnCommas: Sendable {
     private var closed = 0
     private var marked = false
     private var undone = false
+    /// The words of the line at the last step, to tell how many of them the next one has lost from its front (`slide`).
+    private var seen: [String] = []
 
     public init() {}
 
@@ -76,6 +78,7 @@ public struct OwnCommas: Sendable {
                                skipped: (String) -> Void = { _ in }) -> String {
         let words = PhraseFix.tokens(line).words
         if key != self.key || run != self.run { self = OwnCommas(); (self.key, self.run, self.reopened) = (key, run, reopened) }
+        slide(line, words.map { $0.text.lowercased() })
         if moved { ours = [:] }
         guard odds.values.allSatisfy({ words.count == first + $0.count }) else { return line }
         if undone { (undone, closed, ours) = (false, words.count, [:]) }
@@ -124,6 +127,21 @@ public struct OwnCommas: Sendable {
         }
         if ours.values.contains(where: { $0 != .comma }) { marked = true }
         return result + line[cut...]
+    }
+
+    /// A long line is read by its last 512 characters (`FieldPosition.leftOfCaret`) and loses words from its front as it grows: the places move with it. Not found
+    /// again, they are forgotten: a sign that stands is then the owner's.
+    private mutating func slide(_ line: String, _ words: [String]) {
+        defer { seen = words }
+        // The first word may be cut: the line is found by the eight after it.
+        guard line.utf16.count > 400, words.count > 9, seen.count > 9 else { return }
+        let mark = words[1..<9]
+        guard let lost = seen.indices.dropLast(8).first(where: { seen[($0 + 1)...].prefix(8) == mark }) else { return (ours, removed, far, closed) = ([:], [:], [], words.count) }
+        guard lost > 0 else { return }
+        func moved<Value>(_ places: [Int: Value]) -> [Int: Value] {
+            Dictionary(uniqueKeysWithValues: places.filter { $0.key > lost }.map { ($0.key - lost, $0.value) })
+        }
+        (ours, removed, far, closed) = (moved(ours), moved(removed), Set(far.filter { $0 > lost }.map { $0 - lost }), max(0, closed - lost))
     }
 
     /// Why no dash or colon may stand before this word (a code of `WhyLog`): inside a hyphenated word, between Latin words, at a path, an address or code.
